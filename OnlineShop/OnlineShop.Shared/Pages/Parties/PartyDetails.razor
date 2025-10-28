@@ -1,0 +1,157 @@
+﻿@page "/parties/{PartyId:guid}"
+@using MudBlazor
+@using OnlineShop.Shared.Components.Parties
+@using OnlineShop.Shared.Components.Parties.Dialogs
+@using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Modules.Parties.Enums
+@inject PartyService PartyService
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+@inject NavigationManager Nav
+
+<MudPaper Class="pa-4">
+
+    <MudText Typo="Typo.h4">@DisplayName</MudText>
+
+    <MudDivider Class="my-2" />
+
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <PartyStatusToggle IsActive="@(Party?.IsActive ?? false)" OnToggle="ToggleStatus" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <RolesToggle Roles="@(Party?.Roles ?? PartyRole.None)" OnChange="ToggleRole" />
+        </MudItem>
+    </MudGrid>
+
+    <MudDivider Class="my-2" />
+    <MudText Typo="Typo.h6">Addresses</MudText>
+    <MudTable Items="@Party?.Addresses">
+        <HeaderContent>
+            <MudTh>Country</MudTh>
+            <MudTh>City</MudTh>
+            <MudTh>Address Line</MudTh>
+            <MudTh>Postal Code</MudTh>
+            <MudTh>Primary</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.CountryCode</MudTd>
+            <MudTd>@context.City</MudTd>
+            <MudTd>@context.AddressLine</MudTd>
+            <MudTd>@context.PostalCode</MudTd>
+            <MudTd>
+                <MudCheckBox T="bool" Checked="@context.IsPrimary" Disabled="true" />
+            </MudTd>
+            <MudTd>
+                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="async () => await OpenAddressDialog(context)">Edit</MudButton>
+                <MudButton Size="Size.Small" Color="Color.Error" OnClick="async () => await RemoveAddress(context.Id)">Delete</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+    <MudButton Color="Color.Primary" OnClick="async () => await OpenAddressDialog(null)">Add Address</MudButton>
+
+    <MudDivider Class="my-2" />
+    <MudText Typo="Typo.h6">Localizations</MudText>
+    <MudTable Items="@Party?.Localizations">
+        <HeaderContent>
+            <MudTh>Lang</MudTh>
+            <MudTh>Display Name</MudTh>
+            <MudTh>Legal Name</MudTh>
+            <MudTh>First Name</MudTh>
+            <MudTh>Last Name</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.LanguageCode</MudTd>
+            <MudTd>@context.DisplayName</MudTd>
+            <MudTd>@context.LegalName</MudTd>
+            <MudTd>@context.FirstName</MudTd>
+            <MudTd>@context.LastName</MudTd>
+            <MudTd>
+                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="async () => await OpenLocalizationDialog(context)">Edit</MudButton>
+                <MudButton Size="Size.Small" Color="Color.Error" OnClick="async () => await RemoveLocalization(context)">Delete</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+    <MudButton Color="Color.Primary" OnClick="async () => await OpenLocalizationDialog(null)">Add Localization</MudButton>
+</MudPaper>
+
+@code {
+    [Parameter] public Guid PartyId { get; set; }
+    private PartyDetailResponseDto? Party;
+
+    private string DisplayName =>
+        Party?.Localizations?.FirstOrDefault(l => l.LanguageCode == "en")?.DisplayName
+        ?? Party?.Localizations?.FirstOrDefault()?.DisplayName
+        ?? "(Unnamed)";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadParty();
+    }
+
+    private async Task LoadParty()
+    {
+        Party = await PartyService.GetPartyDetailsAsync(PartyId);
+        StateHasChanged();
+    }
+
+    private async Task ToggleStatus(bool isActive)
+    {
+        if (Party == null) return;
+        var command = new UpdatePartyCommand { IsActive = isActive, Roles = Party.Roles, Type = Party.Type };
+        await PartyService.UpdatePartyAsync(PartyId, command);
+        await LoadParty();
+        Snackbar.Add("Status updated successfully", Severity.Success);
+    }
+
+    private async Task ToggleRole((PartyRole role, bool enable) args)
+    {
+        if (Party == null) return;
+        await PartyService.ToggleRoleAsync(PartyId, args.role, args.enable);
+        await LoadParty();
+        Snackbar.Add("Roles updated successfully", Severity.Success);
+    }
+
+    private async Task OpenAddressDialog(PartyAddressResponseDto? address)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { "PartyId", PartyId },
+            { "Address", address }
+        };
+        bool ok = await DialogService.ShowDialog<AddressDialog>("Address", parameters);
+        if (ok)
+            await LoadParty();
+    }
+
+    private async Task RemoveAddress(Guid addressId)
+    {
+        await PartyService.RemoveAddressAsync(PartyId, addressId);
+        Snackbar.Add("Address removed", Severity.Success);
+        await LoadParty();
+    }
+
+    private async Task OpenLocalizationDialog(PartyLocalizationResponseDto? loc)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { "PartyId", PartyId },
+            { "Localization", loc }
+        };
+        bool ok = await DialogService.ShowDialog<LocalizationDialog>("Localization", parameters);
+        if (ok)
+            await LoadParty();
+    }
+
+    private async Task RemoveLocalization(PartyLocalizationResponseDto loc)
+    {
+        if (loc == null) return;
+        await PartyService.RemoveLocalizationAsync(PartyId, loc.Id);
+
+        Snackbar.Add("Localization removed", Severity.Success);
+        await LoadParty();
+    }
+}

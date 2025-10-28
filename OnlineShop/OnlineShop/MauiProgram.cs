@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using OnlineShop.Services;
 using OnlineShop.Shared.Services;
+using OnlineShop.Shared.Config;
+using MudBlazor.Services;
 
 namespace OnlineShop
 {
@@ -16,15 +18,20 @@ namespace OnlineShop
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 });
 
-            // Add device-specific services used by the OnlineShop.Shared project
-            builder.Services.AddSingleton<IFormFactor, FormFactor>();
-
+            builder.Services.AddMudServices();
             builder.Services.AddMauiBlazorWebView();
+            // Add device-specific services used by the Client.Shared project
+            builder.Services.AddSingleton<IFormFactor, FormFactor>();
+            builder.Services.AddScoped<IDialogService, MudDialogService>();
 
 #if DEBUG
             builder.Services.AddBlazorWebViewDeveloperTools();
             builder.Logging.AddDebug();
 #endif
+            builder.Services.AddScoped(sp => new HttpClient
+            {
+                BaseAddress = new Uri(ApiEndpoints.BaseUrl)
+            });
 
             return builder.Build();
         }

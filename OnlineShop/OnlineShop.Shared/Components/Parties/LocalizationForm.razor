@@ -1,0 +1,84 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Dto
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+@using MudBlazor
+
+<MudTable Items="@localizations" Hover="true" Striped="true" Bordered="true">
+    <HeaderContent>
+        <MudTh>Language</MudTh>
+        <MudTh>Display Name</MudTh>
+        <MudTh>Legal Name</MudTh>
+        <MudTh>First Name</MudTh>
+        <MudTh>Last Name</MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.LanguageCode</MudTd>
+        <MudTd>@context.DisplayName</MudTd>
+        <MudTd>@context.LegalName</MudTd>
+        <MudTd>@context.FirstName</MudTd>
+        <MudTd>@context.LastName</MudTd>
+        <MudTd>
+            <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Text"
+                       OnClick="@(async () => await EditLocalizationAsync(context.LanguageCode))">Edit</MudButton>
+            <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text"
+                       OnClick="@(async () => await DeleteLocalizationAsync(context.LanguageCode))">Delete</MudButton>
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+<MudButton Color="Color.Primary" OnClick="@AddLocalizationAsync" Class="mt-2">Add Localization</MudButton>
+
+@code {
+    [Parameter] public Guid PartyId { get; set; }
+
+    private List<PartyLocalizationResponseDto> localizations = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLocalizationsAsync();
+    }
+
+    private async Task LoadLocalizationsAsync()
+    {
+        var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
+        localizations = party?.Localizations.ToList() ?? new List<PartyLocalizationResponseDto>();
+    }
+
+    private async Task AddLocalizationAsync()
+    {
+        var parameters = new Dictionary<string, object> { { "PartyId", PartyId } };
+        bool ok = await DialogService.ShowDialog<LocalizationEditForm>("Add Localization", parameters);
+        if (ok) await LoadLocalizationsAsync();
+    }
+
+    private async Task EditLocalizationAsync(string languageCode)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { "PartyId", PartyId },
+            { "LanguageCode", languageCode }
+        };
+        bool ok = await DialogService.ShowDialog<LocalizationEditForm>("Edit Localization", parameters);
+        if (ok) await LoadLocalizationsAsync();
+    }
+
+    private async Task DeleteLocalizationAsync(string languageCode)
+    {
+        bool confirmed = await DialogService.ShowDialog<ConfirmDialog>("Confirm Delete",
+            new Dictionary<string, object> { { "Message", "Delete this localization?" } });
+        if (!confirmed) return;
+
+        var response = await Http.DeleteAsync($"api/parties/{PartyId}/localizations/{languageCode}");
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Localization deleted", Severity.Success);
+            await LoadLocalizationsAsync();
+        }
+        else
+        {
+            Snackbar.Add("Failed to delete localization", Severity.Error);
+        }
+    }
+}

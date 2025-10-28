@@ -1,0 +1,57 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Dto
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+@using MudBlazor
+
+<MudForm @ref="form">
+    <MudTextField Label="Country" @bind-Value="address.CountryCode" />
+    <MudTextField Label="City" @bind-Value="address.City" />
+    <MudTextField Label="Address Line" @bind-Value="address.AddressLine" />
+    <MudTextField Label="Postal Code" @bind-Value="address.PostalCode" />
+    <MudCheckBox T="bool" Label="Primary" @bind-Checked="address.IsPrimary" />
+
+    <MudButton Color="Color.Primary" OnClick="@SaveAsync">Save</MudButton>
+    <MudButton Color="Color.Secondary" OnClick="@CancelAsync">Cancel</MudButton>
+</MudForm>
+
+@code {
+    [Parameter] public Guid PartyId { get; set; }
+    [Parameter] public Guid? AddressId { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private PartyAddressResponseDto address = new();
+    private MudForm? form;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AddressId.HasValue)
+        {
+            var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
+            address = party?.Addresses.FirstOrDefault(a => a.Id == AddressId.Value) ?? new PartyAddressResponseDto();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (form is not null) await form.Validate();
+
+        if (AddressId.HasValue)
+        {
+            await Http.PutAsJsonAsync($"api/parties/{PartyId}/addresses/{AddressId.Value}", address);
+            Snackbar.Add("Address updated", Severity.Success);
+        }
+        else
+        {
+            await Http.PostAsJsonAsync($"api/parties/{PartyId}/addresses", address);
+            Snackbar.Add("Address added", Severity.Success);
+        }
+
+        await OnClose.InvokeAsync(true);
+    }
+
+    private async Task CancelAsync()
+    {
+        await OnClose.InvokeAsync(false);
+    }
+}

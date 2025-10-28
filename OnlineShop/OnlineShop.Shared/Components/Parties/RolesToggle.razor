@@ -1,0 +1,34 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Enums
+@using MudBlazor
+
+<MudGrid>
+    @foreach (var role in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
+    {
+        <MudItem xs="12" sm="6" md="4">
+            <MudCheckBox T="bool"
+                         @bind-Checked="roleStates[role]"
+                         Label="@role.ToString()" />
+        </MudItem>
+    }
+</MudGrid>
+
+@code {
+    [Parameter] public PartyRole Roles { get; set; }
+    [Parameter] public EventCallback<(PartyRole role, bool enable)> OnChange { get; set; }
+
+    private Dictionary<PartyRole, bool> roleStates = new();
+
+    protected override void OnInitialized()
+    {
+        foreach (var r in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
+        {
+            roleStates[r] = Roles.HasFlag(r);
+        }
+    }
+
+    private async Task OnRoleChanged(PartyRole role)
+    {
+        var enable = roleStates[role];
+        await OnChange.InvokeAsync((role, enable));
+    }
+}

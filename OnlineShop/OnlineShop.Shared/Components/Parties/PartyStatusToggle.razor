@@ -1,0 +1,17 @@
+﻿@inject HttpClient Http
+@inject ISnackbar Snackbar
+@using MudBlazor
+
+<MudSwitch @bind-Checked="IsActive" Color="Color.Primary" Label="@Label" T="bool" OnChanged="OnToggledChanged" />
+
+@code {
+    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public EventCallback<bool> OnToggle { get; set; }
+
+    private string Label => IsActive ? "Active" : "Inactive";
+
+    private async Task OnToggledChanged(ChangeEventArgs args)
+    {
+        await OnToggle.InvokeAsync(IsActive);
+    }
+}

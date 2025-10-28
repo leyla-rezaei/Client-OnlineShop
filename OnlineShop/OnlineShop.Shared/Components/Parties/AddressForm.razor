@@ -1,0 +1,108 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Dto
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+@using MudBlazor
+
+<MudTable Items="@addresses" Hover="true" Striped="true" Bordered="true">
+    <HeaderContent>
+        <MudTh>Country</MudTh>
+        <MudTh>City</MudTh>
+        <MudTh>Address</MudTh>
+        <MudTh>Postal</MudTh>
+        <MudTh>Primary</MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.CountryCode</MudTd>
+        <MudTd>@context.City</MudTd>
+        <MudTd>@context.AddressLine</MudTd>
+        <MudTd>@context.PostalCode</MudTd>
+        <MudTd>
+            <MudChip T="bool"
+                     Color="@(context.IsPrimary ? Color.Success : Color.Default)" />
+        </MudTd>
+        <MudTd>
+            <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Text"
+                       OnClick="@(async _ => await EditAddressAsync(context.Id))">Edit</MudButton>
+            <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text"
+                       OnClick="@(async _ => await DeleteAddressAsync(context.Id))">Delete</MudButton>
+            @if (!context.IsPrimary)
+            {
+                <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Text"
+                           OnClick="@(async _ => await SetPrimaryAsync(context.Id))">Set Primary</MudButton>
+            }
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+<MudButton Color="Color.Primary" OnClick="@(async _ => await AddAddressAsync())" Class="mt-2">
+    Add Address
+</MudButton>
+
+@code {
+    [Parameter] public Guid PartyId { get; set; }
+    private List<PartyAddressResponseDto> addresses = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAddressesAsync();
+    }
+
+    private async Task LoadAddressesAsync()
+    {
+        var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
+        addresses = party?.Addresses.ToList() ?? new List<PartyAddressResponseDto>();
+    }
+
+    private async Task AddAddressAsync()
+    {
+        var parameters = new Dictionary<string, object> { { "PartyId", PartyId } };
+        bool ok = await DialogService.ShowDialog<AddressEditForm>("Add Address", parameters);
+        if (ok) await LoadAddressesAsync();
+    }
+
+    private async Task EditAddressAsync(Guid addressId)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { "PartyId", PartyId },
+            { "AddressId", addressId }
+        };
+        bool ok = await DialogService.ShowDialog<AddressEditForm>("Edit Address", parameters);
+        if (ok) await LoadAddressesAsync();
+    }
+
+    private async Task DeleteAddressAsync(Guid addressId)
+    {
+        bool confirmed = await DialogService.ShowDialog<ConfirmDialog>(
+            "Confirm Delete",
+            new Dictionary<string, object> { { "Message", "Delete this address?" } });
+        if (!confirmed) return;
+
+        var response = await Http.DeleteAsync($"api/parties/{PartyId}/addresses/{addressId}");
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Address deleted", Severity.Success);
+            await LoadAddressesAsync();
+        }
+        else
+        {
+            Snackbar.Add("Failed to delete address", Severity.Error);
+        }
+    }
+
+    private async Task SetPrimaryAsync(Guid addressId)
+    {
+        var response = await Http.PostAsync($"api/parties/{PartyId}/addresses/{addressId}/primary", null);
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Primary address set", Severity.Success);
+            await LoadAddressesAsync();
+        }
+        else
+        {
+            Snackbar.Add("Failed to set primary address", Severity.Error);
+        }
+    }
+}

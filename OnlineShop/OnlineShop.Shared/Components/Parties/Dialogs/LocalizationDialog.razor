@@ -1,0 +1,52 @@
+﻿@using MudBlazor
+@using OnlineShop.Shared.Services
+@inject PartyService PartyService
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+
+<MudForm @ref="form">
+    <MudText Typo="Typo.h6">@Title</MudText>
+    <MudTextField @bind-Value="model.LanguageCode" Label="Language Code" />
+    <MudTextField @bind-Value="model.DisplayName" Label="Display Name" />
+    <MudTextField @bind-Value="model.LegalName" Label="Legal Name" />
+    <MudTextField @bind-Value="model.FirstName" Label="First Name" />
+    <MudTextField @bind-Value="model.LastName" Label="Last Name" />
+
+    <MudButton Color="Color.Primary" OnClick="SaveAsync">Save</MudButton>
+    <MudButton Color="Color.Secondary" OnClick="CancelAsync">Cancel</MudButton>
+</MudForm>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Localization";
+    [Parameter] public Guid PartyId { get; set; }
+    [Parameter] public PartyLocalizationResponseDto? Localization { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private MudForm? form;
+    private PartyLocalizationResponseDto model = new();
+
+    protected override void OnInitialized()
+    {
+        if (Localization != null)
+        {
+            model = new PartyLocalizationResponseDto
+            {
+                LanguageCode = Localization.LanguageCode,
+                DisplayName = Localization.DisplayName,
+                LegalName = Localization.LegalName,
+                FirstName = Localization.FirstName,
+                LastName = Localization.LastName
+            };
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await PartyService.UpsertLocalizationAsync(PartyId, model);
+        await OnClose.InvokeAsync(true);
+    }
+
+    private async Task CancelAsync()
+    {
+        await OnClose.InvokeAsync(false);
+    }
+}

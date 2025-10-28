@@ -1,0 +1,14 @@
+﻿@inject ISnackbar Snackbar
+<MudText Typo="Typo.body1">@Message</MudText>
+<MudButton Color="Color.Primary" OnClick="@(() => Close(true))">Yes</MudButton>
+<MudButton Color="Color.Secondary" OnClick="@(() => Close(false))">Cancel</MudButton>
+
+@code {
+    [Parameter] public string Message { get; set; } = "Are you sure?";
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private async Task Close(bool result)
+    {
+        await OnClose.InvokeAsync(result);
+    }
+}

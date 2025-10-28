@@ -1,6 +1,21 @@
-﻿<Router AppAssembly="typeof(Layout.MainLayout).Assembly">
+﻿@using Microsoft.AspNetCore.Components.Routing
+@using MudBlazor
+@using OnlineShop.Shared.Layout
+
+<MudThemeProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<Router AppAssembly="@typeof(MainLayout).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <MudText Typo="Typo.h5" Class="m-4">
+                صفحه پیدا نشد.
+            </MudText>
+        </LayoutView>
+    </NotFound>
 </Router>

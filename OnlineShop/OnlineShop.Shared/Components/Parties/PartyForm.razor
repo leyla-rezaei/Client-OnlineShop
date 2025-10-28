@@ -1,0 +1,87 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Modules.Parties.Enums
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+@using MudBlazor
+@using OnlineShop.Shared.Modules.Parties.ViewModels
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<MudForm @ref="form">
+    <MudSelect T="PartyType" Label="Type" @bind-Value="party.Type">
+        <MudSelectItem T="PartyType" Value="@PartyType.Person">Person</MudSelectItem>
+        <MudSelectItem T="PartyType" Value="@PartyType.Organization">Organization</MudSelectItem>
+    </MudSelect>
+
+    <MudCheckBox T="bool" @bind-Checked="party.IsActive" Label="Active" />
+
+    <MudTextField @bind-Value="party.Email" Label="Email" />
+    <MudTextField @bind-Value="party.Phone" Label="Phone" />
+    <MudTextField @bind-Value="party.Mobile" Label="Mobile" />
+
+    <MudButton Color="Color.Primary" OnClick="SaveAsync">Save</MudButton>
+    <MudButton Color="Color.Secondary" OnClick="CancelAsync">Cancel</MudButton>
+</MudForm>
+
+@code {
+    [Parameter] public Guid? PartyId { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private MudForm? form;
+    private PartyFormViewModel party = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (PartyId.HasValue)
+        {
+            var response = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId.Value}");
+            if (response != null)
+            {
+                // مقداردهی ViewModel از DTO
+                party.Type = response.Type;
+                party.IsActive = response.IsActive;
+                party.Email = response.Email;
+                party.Phone = response.Phone;
+                party.Mobile = response.Mobile;
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (PartyId.HasValue)
+        {
+            // ارسال UpdatePartyCommand به API
+            await Http.PutAsJsonAsync($"api/parties/{PartyId.Value}", new UpdatePartyCommand
+            {
+                Type = party.Type,
+                IsActive = party.IsActive,
+                Roles = 0 
+            });
+            Snackbar.Add("Party updated", Severity.Success);
+        }
+        else
+        {
+            // ایجاد Party جدید
+            await Http.PostAsJsonAsync("api/parties", new
+            {
+                Type = party.Type,
+                IsActive = party.IsActive,
+                Roles = 0,
+                Email = party.Email,
+                Phone = party.Phone,
+                Mobile = party.Mobile,
+                Localizations = new List<object>(),
+                Addresses = new List<object>()
+            });
+            Snackbar.Add("Party created", Severity.Success);
+        }
+
+        await OnClose.InvokeAsync(true);
+    }
+
+    private async Task CancelAsync() => await OnClose.InvokeAsync(false);
+}
+

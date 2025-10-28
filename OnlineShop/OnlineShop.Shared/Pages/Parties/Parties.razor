@@ -1,0 +1,90 @@
+﻿@page "/parties"
+@using OnlineShop.Shared.Components
+@using OnlineShop.Shared.Components.Parties
+@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Modules.Common
+@using MudBlazor
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+
+<MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
+
+<MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddParty">
+    Add Party
+</MudButton>
+
+<MudTable Items="@parties" Hover="true" Striped="true" Bordered="true" Class="mt-4">
+    <HeaderContent>
+        <MudTh>Type</MudTh>
+        <MudTh>Display / Legal Name</MudTh>
+        <MudTh>Active</MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.Type</MudTd>
+        <MudTd>@(context.DisplayName ?? context.LegalName)</MudTd>
+        <MudTd>
+            <MudChip T="string"
+                     Color="@(context.IsActive ? Color.Success : Color.Error)"/>
+        </MudTd>
+        <MudTd>
+            <MudButton Color="Color.Primary" Size="Size.Small" Variant="Variant.Text"
+                       OnClick="@(() => EditParty(context.Id))">Edit</MudButton>
+            <MudButton Color="Color.Error" Size="Size.Small" Variant="Variant.Text"
+                       OnClick="@(() => ArchiveParty(context.Id))">Archive</MudButton>
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<PartyListItemDto> parties = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadParties();
+    }
+
+    private async Task LoadParties()
+    {
+        var result = await Http.GetFromJsonAsync<PagedResult<PartyListItemDto>>(
+            "api/parties/search?page=1&pageSize=50&lang=en");
+        parties = result?.Items.ToList() ?? new List<PartyListItemDto>();
+    }
+
+    private async Task AddParty()
+    {
+        var parameters = new Dictionary<string, object>();
+        bool ok = await DialogService.ShowDialog<PartyForm>("Add Party", parameters);
+        if (ok)
+            await LoadParties();
+    }
+
+    private async Task EditParty(Guid id)
+    {
+        var parameters = new Dictionary<string, object> { { "PartyId", id } };
+        bool ok = await DialogService.ShowDialog<PartyForm>("Edit Party", parameters);
+        if (ok)
+            await LoadParties();
+    }
+
+    private async Task ArchiveParty(Guid id)
+    {
+        bool confirmed = await DialogService.ShowDialog<ConfirmDialog>(
+            "Confirm Archive",
+            new Dictionary<string, object> { { "Message", "Are you sure you want to archive this party?" } });
+
+        if (!confirmed) return;
+
+        var response = await Http.PostAsync($"api/parties/{id}/archive", null);
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Party archived successfully", Severity.Success);
+            await LoadParties();
+        }
+        else
+        {
+            Snackbar.Add("Failed to archive party", Severity.Error);
+        }
+    }
+}

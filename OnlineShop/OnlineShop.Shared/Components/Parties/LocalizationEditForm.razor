@@ -1,0 +1,55 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Dto
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject OnlineShop.Shared.Services.IDialogService DialogService
+@using MudBlazor
+
+<MudForm @ref="form">
+    <MudTextField Label="Language Code" @bind-Value="loc.LanguageCode" Disabled="@IsEdit" />
+    <MudTextField Label="Display Name" @bind-Value="loc.DisplayName" />
+    <MudTextField Label="Legal Name" @bind-Value="loc.LegalName" />
+    <MudTextField Label="First Name" @bind-Value="loc.FirstName" />
+    <MudTextField Label="Last Name" @bind-Value="loc.LastName" />
+
+    <MudButton Color="Color.Primary" OnClick="@SaveAsync">Save</MudButton>
+    <MudButton Color="Color.Secondary" OnClick="@CancelAsync">Cancel</MudButton>
+</MudForm>
+
+@code {
+    [Parameter] public Guid PartyId { get; set; }
+    [Parameter] public string? LanguageCode { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private PartyLocalizationResponseDto loc = new();
+    private MudForm? form;
+    private bool IsEdit => !string.IsNullOrEmpty(LanguageCode);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsEdit)
+        {
+            var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
+            loc = party?.Localizations.FirstOrDefault(l => l.LanguageCode == LanguageCode)
+                  ?? new PartyLocalizationResponseDto();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var response = await Http.PostAsJsonAsync($"api/parties/{PartyId}/upsert-localizations", loc);
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add(IsEdit ? "Localization updated" : "Localization added", Severity.Success);
+            await OnClose.InvokeAsync(true);
+        }
+        else
+        {
+            Snackbar.Add("Failed to save localization", Severity.Error);
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        await OnClose.InvokeAsync(false);
+    }
+}
