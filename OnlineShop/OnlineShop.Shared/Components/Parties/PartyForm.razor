@@ -1,22 +1,18 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Modules.Parties.Enums
-@inject HttpClient Http
-@inject ISnackbar Snackbar
-@inject OnlineShop.Shared.Services.IDialogService DialogService
-@using MudBlazor
 @using OnlineShop.Shared.Modules.Parties.ViewModels
 @inject HttpClient Http
 @inject ISnackbar Snackbar
-@inject IDialogService DialogService
+@inject MudBlazor.IDialogService DialogService
+
 
 <MudForm @ref="form">
     <MudSelect T="PartyType" Label="Type" @bind-Value="party.Type">
-        <MudSelectItem T="PartyType" Value="@PartyType.Person">Person</MudSelectItem>
-        <MudSelectItem T="PartyType" Value="@PartyType.Organization">Organization</MudSelectItem>
+        <MudSelectItem Value="PartyType.Person">Person</MudSelectItem>
+        <MudSelectItem Value="PartyType.Organization">Organization</MudSelectItem>
     </MudSelect>
 
     <MudCheckBox T="bool" @bind-Checked="party.IsActive" Label="Active" />
-
     <MudTextField @bind-Value="party.Email" Label="Email" />
     <MudTextField @bind-Value="party.Phone" Label="Phone" />
     <MudTextField @bind-Value="party.Mobile" Label="Mobile" />
@@ -26,8 +22,9 @@
 </MudForm>
 
 @code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
     [Parameter] public Guid? PartyId { get; set; }
-    [Parameter] public EventCallback<bool> OnClose { get; set; }
 
     private MudForm? form;
     private PartyFormViewModel party = new();
@@ -39,7 +36,6 @@
             var response = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId.Value}");
             if (response != null)
             {
-                // مقداردهی ViewModel از DTO
                 party.Type = response.Type;
                 party.IsActive = response.IsActive;
                 party.Email = response.Email;
@@ -51,20 +47,20 @@
 
     private async Task SaveAsync()
     {
+        if (form is not null) await form.Validate();
+
         if (PartyId.HasValue)
         {
-            // ارسال UpdatePartyCommand به API
             await Http.PutAsJsonAsync($"api/parties/{PartyId.Value}", new UpdatePartyCommand
             {
                 Type = party.Type,
                 IsActive = party.IsActive,
-                Roles = 0 
+                Roles = 0
             });
             Snackbar.Add("Party updated", Severity.Success);
         }
         else
         {
-            // ایجاد Party جدید
             await Http.PostAsJsonAsync("api/parties", new
             {
                 Type = party.Type,
@@ -79,9 +75,8 @@
             Snackbar.Add("Party created", Severity.Success);
         }
 
-        await OnClose.InvokeAsync(true);
+        MudDialog.Close(DialogResult.Ok(true));
     }
+    private void CancelAsync() => MudDialog.Cancel();
 
-    private async Task CancelAsync() => await OnClose.InvokeAsync(false);
 }
-

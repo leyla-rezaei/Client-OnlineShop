@@ -1,8 +1,7 @@
-﻿@using OnlineShop.Shared.Modules.Parties.Dto
+﻿@using MudBlazor
+@using OnlineShop.Shared.Modules.Parties.Dto
 @inject HttpClient Http
 @inject ISnackbar Snackbar
-@inject OnlineShop.Shared.Services.IDialogService DialogService
-@using MudBlazor
 
 <MudForm @ref="form">
     <MudTextField Label="Language Code" @bind-Value="loc.LanguageCode" Disabled="@IsEdit" />
@@ -17,20 +16,25 @@
 
 @code {
     [Parameter] public Guid PartyId { get; set; }
-    [Parameter] public string? LanguageCode { get; set; }
-    [Parameter] public EventCallback<bool> OnClose { get; set; }
+    [Parameter] public PartyLocalizationResponseDto? Localization { get; set; }
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private PartyLocalizationResponseDto loc = new();
     private MudForm? form;
-    private bool IsEdit => !string.IsNullOrEmpty(LanguageCode);
+    private PartyLocalizationResponseDto loc = new();
+    private bool IsEdit => Localization != null;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         if (IsEdit)
         {
-            var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
-            loc = party?.Localizations.FirstOrDefault(l => l.LanguageCode == LanguageCode)
-                  ?? new PartyLocalizationResponseDto();
+            loc = new PartyLocalizationResponseDto
+            {
+                LanguageCode = Localization!.LanguageCode,
+                DisplayName = Localization.DisplayName,
+                LegalName = Localization.LegalName,
+                FirstName = Localization.FirstName,
+                LastName = Localization.LastName
+            };
         }
     }
 
@@ -40,7 +44,7 @@
         if (response.IsSuccessStatusCode)
         {
             Snackbar.Add(IsEdit ? "Localization updated" : "Localization added", Severity.Success);
-            await OnClose.InvokeAsync(true);
+            MudDialog.Close(DialogResult.Ok(true)); 
         }
         else
         {
@@ -48,8 +52,8 @@
         }
     }
 
-    private async Task CancelAsync()
+    private void CancelAsync()
     {
-        await OnClose.InvokeAsync(false);
+        MudDialog.Cancel(); 
     }
 }

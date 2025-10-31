@@ -20,9 +20,12 @@ namespace OnlineShop
 
             builder.Services.AddMudServices();
             builder.Services.AddMauiBlazorWebView();
+
             // Add device-specific services used by the Client.Shared project
             builder.Services.AddSingleton<IFormFactor, FormFactor>();
-            builder.Services.AddScoped<IDialogService, MudDialogService>();
+            builder.Services.AddScoped<PartyService>();
+
+
 
 #if DEBUG
             builder.Services.AddBlazorWebViewDeveloperTools();

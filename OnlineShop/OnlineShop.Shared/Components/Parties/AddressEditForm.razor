@@ -1,7 +1,6 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Dto
 @inject HttpClient Http
 @inject ISnackbar Snackbar
-@inject OnlineShop.Shared.Services.IDialogService DialogService
 @using MudBlazor
 
 <MudForm @ref="form">
@@ -16,19 +15,26 @@
 </MudForm>
 
 @code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public Guid PartyId { get; set; }
-    [Parameter] public Guid? AddressId { get; set; }
-    [Parameter] public EventCallback<bool> OnClose { get; set; }
+    [Parameter] public PartyAddressResponseDto? Address { get; set; }
 
-    private PartyAddressResponseDto address = new();
     private MudForm? form;
+    private PartyAddressResponseDto address = new();
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        if (AddressId.HasValue)
+        if (Address != null)
         {
-            var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
-            address = party?.Addresses.FirstOrDefault(a => a.Id == AddressId.Value) ?? new PartyAddressResponseDto();
+            address = new PartyAddressResponseDto
+            {
+                Id = Address.Id,
+                CountryCode = Address.CountryCode,
+                City = Address.City,
+                AddressLine = Address.AddressLine,
+                PostalCode = Address.PostalCode,
+                IsPrimary = Address.IsPrimary
+            };
         }
     }
 
@@ -36,22 +42,19 @@
     {
         if (form is not null) await form.Validate();
 
-        if (AddressId.HasValue)
+        if (Address == null)
         {
-            await Http.PutAsJsonAsync($"api/parties/{PartyId}/addresses/{AddressId.Value}", address);
-            Snackbar.Add("Address updated", Severity.Success);
+            await Http.PostAsJsonAsync($"api/parties/{PartyId}/addresses", address);
+            Snackbar.Add("Address added successfully", Severity.Success);
         }
         else
         {
-            await Http.PostAsJsonAsync($"api/parties/{PartyId}/addresses", address);
-            Snackbar.Add("Address added", Severity.Success);
+            await Http.PutAsJsonAsync($"api/parties/{PartyId}/addresses/{Address.Id}", address);
+            Snackbar.Add("Address updated successfully", Severity.Success);
         }
 
-        await OnClose.InvokeAsync(true);
+        MudDialog.Close(DialogResult.Ok(true));
     }
 
-    private async Task CancelAsync()
-    {
-        await OnClose.InvokeAsync(false);
-    }
+    private void CancelAsync() => MudDialog.Cancel();
 }
