@@ -4,8 +4,8 @@
 @inject ISnackbar Snackbar
 
 <MudForm @ref="form">
-    <MudTextField Label="Language Code" @bind-Value="loc.LanguageCode" Disabled="@IsEdit" />
-    <MudTextField Label="Display Name" @bind-Value="loc.DisplayName" />
+    <MudTextField Label="Language Code" @bind-Value="loc.LanguageCode" Disabled="@IsEdit" Required="true" />
+    <MudTextField Label="Display Name" @bind-Value="loc.DisplayName" Required="true" />
     <MudTextField Label="Legal Name" @bind-Value="loc.LegalName" />
     <MudTextField Label="First Name" @bind-Value="loc.FirstName" />
     <MudTextField Label="Last Name" @bind-Value="loc.LastName" />
@@ -29,7 +29,8 @@
         {
             loc = new PartyLocalizationResponseDto
             {
-                LanguageCode = Localization!.LanguageCode,
+                Id = Localization!.Id,
+                LanguageCode = Localization.LanguageCode,
                 DisplayName = Localization.DisplayName,
                 LegalName = Localization.LegalName,
                 FirstName = Localization.FirstName,
@@ -40,11 +41,19 @@
 
     private async Task SaveAsync()
     {
-        var response = await Http.PostAsJsonAsync($"api/parties/{PartyId}/upsert-localizations", loc);
+        if (form is not null)
+        {
+            await form.Validate();
+            if (!form.IsValid)
+                return;
+        }
+
+        var response = await Http.PostAsJsonAsync($"api/parties/{PartyId}/localizations", loc);
+
         if (response.IsSuccessStatusCode)
         {
             Snackbar.Add(IsEdit ? "Localization updated" : "Localization added", Severity.Success);
-            MudDialog.Close(DialogResult.Ok(true)); 
+            MudDialog.Close(DialogResult.Ok(true));
         }
         else
         {
@@ -52,8 +61,5 @@
         }
     }
 
-    private void CancelAsync()
-    {
-        MudDialog.Cancel(); 
-    }
+    private void CancelAsync() => MudDialog.Cancel();
 }

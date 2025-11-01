@@ -1,7 +1,7 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Dto
 @inject HttpClient Http
 @inject ISnackbar Snackbar
-@inject MudBlazor.IDialogService DialogService
+@inject IDialogService DialogService
 
 <MudTable Items="@addresses" Hover="true" Striped="true" Bordered="true">
     <HeaderContent>
@@ -23,13 +23,19 @@
         </MudTd>
         <MudTd>
             <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Text"
-                       OnClick="@(async _ => await EditAddressAsync(context.Id))">Edit</MudButton>
+                       OnClick="@(async _ => await EditAddressAsync(context.Id))">
+                Edit
+            </MudButton>
             <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text"
-                       OnClick="@(async _ => await DeleteAddressAsync(context.Id))">Delete</MudButton>
+                       OnClick="@(async _ => await DeleteAddressAsync(context.Id))">
+                Delete
+            </MudButton>
             @if (!context.IsPrimary)
             {
                 <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Text"
-                           OnClick="@(async _ => await SetPrimaryAsync(context.Id))">Set Primary</MudButton>
+                           OnClick="@(async _ => await SetPrimaryAsync(context.Id))">
+                    Set Primary
+                </MudButton>
             }
         </MudTd>
     </RowTemplate>
@@ -50,30 +56,50 @@
 
     private async Task LoadAddressesAsync()
     {
-        var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
-        addresses = party?.Addresses.ToList() ?? new List<PartyAddressResponseDto>();
+        try
+        {
+            var party = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId}");
+            addresses = party?.Addresses?.ToList() ?? new List<PartyAddressResponseDto>();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading addresses: {ex.Message}", Severity.Error);
+        }
     }
 
     private async Task AddAddressAsync()
     {
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
         var parameters = new DialogParameters { ["PartyId"] = PartyId };
+
         var dialog = DialogService.Show<AddressEditForm>("Add Address", parameters, options);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadAddressesAsync();
+
+        if (!result.Canceled)
+            await LoadAddressesAsync();
     }
 
     private async Task EditAddressAsync(Guid addressId)
     {
+        var address = addresses.FirstOrDefault(a => a.Id == addressId);
+        if (address == null)
+        {
+            Snackbar.Add("Address not found.", Severity.Warning);
+            return;
+        }
+
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
         var parameters = new DialogParameters
         {
             ["PartyId"] = PartyId,
-            ["Address"] = addresses.FirstOrDefault(a => a.Id == addressId)
+            ["Address"] = address
         };
+
         var dialog = DialogService.Show<AddressEditForm>("Edit Address", parameters, options);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadAddressesAsync();
+
+        if (!result.Canceled)
+            await LoadAddressesAsync();
     }
 
     private async Task DeleteAddressAsync(Guid addressId)
@@ -82,36 +108,36 @@
             "Confirm Delete",
             "Are you sure you want to delete this address?",
             yesText: "Delete",
-            cancelText: "Cancel"
-        );
+            cancelText: "Cancel");
 
         if (confirm != true)
             return;
 
         var response = await Http.DeleteAsync($"api/parties/{PartyId}/addresses/{addressId}");
+
         if (response.IsSuccessStatusCode)
         {
-            Snackbar.Add("Address deleted", Severity.Success);
+            Snackbar.Add("Address deleted successfully.", Severity.Success);
             await LoadAddressesAsync();
         }
         else
         {
-            Snackbar.Add("Failed to delete address", Severity.Error);
+            Snackbar.Add("Failed to delete address.", Severity.Error);
         }
     }
-
 
     private async Task SetPrimaryAsync(Guid addressId)
     {
         var response = await Http.PostAsync($"api/parties/{PartyId}/addresses/{addressId}/primary", null);
+
         if (response.IsSuccessStatusCode)
         {
-            Snackbar.Add("Primary address set", Severity.Success);
+            Snackbar.Add("Primary address updated.", Severity.Success);
             await LoadAddressesAsync();
         }
         else
         {
-            Snackbar.Add("Failed to set primary address", Severity.Error);
+            Snackbar.Add("Failed to update primary address.", Severity.Error);
         }
     }
 }

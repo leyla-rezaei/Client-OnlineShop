@@ -11,6 +11,12 @@ namespace OnlineShop
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
+            // Add MudBlazor services
+            builder.Services.AddMudServices();
+
+            // Add services to the container.
+            builder.Services.AddMauiBlazorWebView();
+
             builder
                 .UseMauiApp<App>()
                 .ConfigureFonts(fonts =>
@@ -18,8 +24,6 @@ namespace OnlineShop
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 });
 
-            builder.Services.AddMudServices();
-            builder.Services.AddMauiBlazorWebView();
 
             // Add device-specific services used by the Client.Shared project
             builder.Services.AddSingleton<IFormFactor, FormFactor>();

@@ -8,13 +8,15 @@ using OnlineShop.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Add MudBlazor services
+builder.Services.AddMudServices();
+
 // Add Razor Components
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 
-// Add MudBlazor
-builder.Services.AddMudServices();
+
 
 // HttpClient for backend API
 builder.Services.AddScoped(sp => new HttpClient

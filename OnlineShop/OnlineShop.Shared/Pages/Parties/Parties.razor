@@ -5,17 +5,18 @@
 @using OnlineShop.Shared.Modules.Common
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Services
-@inject HttpClient Http
+@inject PartyService PartyService
 @inject ISnackbar Snackbar
 @inject MudBlazor.IDialogService DialogService
 
 <MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
 
-<MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@AddParty">
-    Add Party
-</MudButton>
+<div class="no-uppercase">
+    <MudButton Color="Color.Primary" OnClick="@AddParty">Add Party</MudButton>
+</div>
 
-<MudTable Items="@parties" Hover="true" Striped="true" Bordered="true" Class="mt-4">
+<MudTable @ref="table" ServerData="LoadParties" Hover="true" Striped="true" Bordered="true"
+          RowsPerPage="10" Class="mt-4">
     <HeaderContent>
         <MudTh>Type</MudTh>
         <MudTh>Display / Legal Name</MudTh>
@@ -44,25 +45,43 @@
 </MudTable>
 
 @code {
-    private List<PartyListItemDto> parties = new();
+    private MudTable<PartyListItemDto>? table;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadParties();
-    }
-
-    private async Task LoadParties()
+    // Load parties using PartyService
+    private async Task<TableData<PartyListItemDto>> LoadParties(TableState state, CancellationToken cancellationToken)
     {
         try
         {
-            var result = await Http.GetFromJsonAsync<PagedResult<PartyListItemDto>>(
-                "api/parties/search?page=1&pageSize=50&lang=en");
-            parties = result?.Items?.ToList() ?? new List<PartyListItemDto>();
+            int page = state.Page + 1;
+            int pageSize = state.PageSize;
+
+            var (items, total) = await PartyService.SearchPartiesAsync(
+                page: page,
+                pageSize: pageSize,
+                lang: "en"
+            );
+
+            return new TableData<PartyListItemDto>
+            {
+                Items = items.ToList(),
+                TotalItems = total
+            };
         }
         catch (Exception ex)
         {
             Snackbar.Add($"Failed to load parties: {ex.Message}", Severity.Error);
+            return new TableData<PartyListItemDto>
+            {
+                Items = new List<PartyListItemDto>(),
+                TotalItems = 0
+            };
         }
+    }
+
+    private async Task ReloadTableAsync()
+    {
+        if (table is not null)
+            await table.ReloadServerData();
     }
 
     private async Task AddParty()
@@ -72,10 +91,7 @@
         var result = await dialog.Result;
 
         if (!result.Canceled)
-        {
-            Snackbar.Add("Party added successfully", Severity.Success);
-            await LoadParties();
-        }
+            await ReloadTableAsync();
     }
 
     private async Task EditParty(Guid id)
@@ -86,10 +102,7 @@
         var result = await dialog.Result;
 
         if (!result.Canceled)
-        {
-            Snackbar.Add("Party updated successfully", Severity.Success);
-            await LoadParties();
-        }
+            await ReloadTableAsync();
     }
 
     private async Task ArchiveParty(Guid id)
@@ -104,11 +117,11 @@
         if (confirm != true)
             return;
 
-        var response = await Http.PostAsync($"api/parties/{id}/archive", null);
-        if (response.IsSuccessStatusCode)
+        var success = await PartyService.ArchivePartyAsync(id);
+        if (success)
         {
             Snackbar.Add("Party archived successfully", Severity.Success);
-            await LoadParties();
+            await ReloadTableAsync();
         }
         else
         {

@@ -1,33 +1,136 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Modules.Parties.Enums
 @using OnlineShop.Shared.Modules.Parties.ViewModels
+@using OnlineShop.Shared.Services
 @inject HttpClient Http
 @inject ISnackbar Snackbar
-@inject MudBlazor.IDialogService DialogService
+@inject IDialogService DialogService
+@inject PartyService PartyService
 
+<MudForm @ref="form" Class="pa-4">
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudSelect T="int" Label="Type" @bind-Value="party.TypeValue">
+                <MudSelectItem Value="@((int)PartyType.Person)">Person</MudSelectItem>
+                <MudSelectItem Value="@((int)PartyType.Organization)">Organization</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudCheckBox T="bool" @bind-Checked="party.IsActive" Label="Active" />
+        </MudItem>
+    </MudGrid>
 
-<MudForm @ref="form">
-    <MudSelect T="PartyType" Label="Type" @bind-Value="party.Type">
-        <MudSelectItem Value="PartyType.Person">Person</MudSelectItem>
-        <MudSelectItem Value="PartyType.Organization">Organization</MudSelectItem>
-    </MudSelect>
+    <MudDivider Class="my-2" />
 
-    <MudCheckBox T="bool" @bind-Checked="party.IsActive" Label="Active" />
-    <MudTextField @bind-Value="party.Email" Label="Email" />
-    <MudTextField @bind-Value="party.Phone" Label="Phone" />
-    <MudTextField @bind-Value="party.Mobile" Label="Mobile" />
+    <MudGrid>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="party.Email" Label="Email" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="party.Phone" Label="Phone" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="party.Mobile" Label="Mobile" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="party.NationalId" Label="National ID" /></MudItem>
+        <MudItem xs="12" sm="6"><MudDatePicker @bind-Date="party.BirthDate" Label="Birth Date" /></MudItem>
+    </MudGrid>
 
-    <MudButton Color="Color.Primary" OnClick="SaveAsync">Save</MudButton>
-    <MudButton Color="Color.Secondary" OnClick="CancelAsync">Cancel</MudButton>
+    <MudDivider Class="my-4" />
+    <MudText Typo="Typo.h6">Roles</MudText>
+    <RolesToggle Roles="@party.Roles" OnChange="OnRoleChanged" />
+
+    <MudDivider Class="my-4" />
+    <MudText Typo="Typo.h6">Addresses</MudText>
+
+    <MudTable Items="@party.Addresses" Dense="true" Hover="true" Striped="true">
+        <HeaderContent>
+            <MudTh>Country</MudTh>
+            <MudTh>City</MudTh>
+            <MudTh>Address Line</MudTh>
+            <MudTh>Postal Code</MudTh>
+            <MudTh>Primary</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.CountryCode</MudTd>
+            <MudTd>@context.City</MudTd>
+            <MudTd>@context.AddressLine</MudTd>
+            <MudTd>@context.PostalCode</MudTd>
+            <MudTd><MudCheckBox T="bool" Checked="@context.IsPrimary" Disabled="true" /></MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                               OnClick="@(() => OpenAddressDialog(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                               OnClick="@(() => RemoveAddress(context))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Class="mt-2"
+               Disabled="@(PartyId == null)" OnClick="@(() => OpenAddressDialog(null))">
+        Add Address
+    </MudButton>
+
+    <MudDivider Class="my-4" />
+    <MudText Typo="Typo.h6">Localizations</MudText>
+
+    <MudGrid Class="mb-2" AlignItems="Center">
+        <MudItem xs="8" sm="6">
+            <MudSelect T="string" Label="Select Language" @bind-Value="selectedLanguage" Dense="true">
+                @foreach (var lang in availableLanguages)
+                {
+                    <MudSelectItem Value="@lang">@lang</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="4" sm="6">
+            <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary"
+                       Disabled="@(string.IsNullOrEmpty(selectedLanguage))"
+                       OnClick="@AddLocalizationForSelectedLanguage">
+                Add / Edit Localization
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudTable Items="@party.Localizations" Dense="true" Hover="true" Striped="true">
+        <HeaderContent>
+            <MudTh>Lang</MudTh>
+            <MudTh>Display Name</MudTh>
+            <MudTh>Legal Name</MudTh>
+            <MudTh>First Name</MudTh>
+            <MudTh>Last Name</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.LanguageCode</MudTd>
+            <MudTd>@context.DisplayName</MudTd>
+            <MudTd>@context.LegalName</MudTd>
+            <MudTd>@context.FirstName</MudTd>
+            <MudTd>@context.LastName</MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                               OnClick="@(() => OpenLocalizationDialog(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                               OnClick="@(() => RemoveLocalization(context))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudDivider Class="my-4" />
+
+    <MudGrid>
+        <MudItem xs="6">
+            <MudButton Color="Color.Primary" OnClick="SaveAsync" Variant="Variant.Filled">Save</MudButton>
+        </MudItem>
+        <MudItem xs="6">
+            <MudButton Color="Color.Secondary" OnClick="CancelAsync" Variant="Variant.Outlined">Cancel</MudButton>
+        </MudItem>
+    </MudGrid>
 </MudForm>
 
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-
     [Parameter] public Guid? PartyId { get; set; }
 
     private MudForm? form;
     private PartyFormViewModel party = new();
+    private string? selectedLanguage;
+    private List<string> availableLanguages = new() { "en", "fa", "fr", "de" };
 
     protected override async Task OnInitializedAsync()
     {
@@ -36,47 +139,221 @@
             var response = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId.Value}");
             if (response != null)
             {
-                party.Type = response.Type;
-                party.IsActive = response.IsActive;
-                party.Email = response.Email;
-                party.Phone = response.Phone;
-                party.Mobile = response.Mobile;
+                party = MapFromDetailDto(response);
+                availableLanguages = availableLanguages.Except(party.Localizations.Select(l => l.LanguageCode)).ToList();
             }
         }
     }
 
+    private PartyFormViewModel MapFromDetailDto(PartyDetailResponseDto dto) =>
+        new PartyFormViewModel
+        {
+            Id = dto.Id,
+            Type = dto.Type,
+            Email = dto.Email,
+            Phone = dto.Phone,
+            Mobile = dto.Mobile,
+            NationalId = dto.NationalId,
+            BirthDate = dto.BirthDate,
+            IsActive = dto.IsActive,
+            Roles = dto.Roles,
+            Addresses = dto.Addresses?.Select(a => new AddAddressCommand
+            {
+                CountryCode = a.CountryCode,
+                City = a.City,
+                AddressLine = a.AddressLine,
+                PostalCode = a.PostalCode,
+                IsPrimary = a.IsPrimary,
+                Id = a.Id
+            }).ToList() ?? new(),
+            Localizations = dto.Localizations?.Select(l => new UpsertLocalizationCommand
+            {
+                Id = l.Id,
+                LanguageCode = l.LanguageCode,
+                DisplayName = l.DisplayName,
+                LegalName = l.LegalName,
+                FirstName = l.FirstName,
+                LastName = l.LastName
+            }).ToList() ?? new()
+        };
+
+    private async Task OpenAddressDialog(AddAddressCommand? address)
+    {
+        if (!PartyId.HasValue)
+        {
+            Snackbar.Add("Save the party first to add addresses.", Severity.Warning);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            { "PartyId", PartyId.Value },
+            { "Address", address }
+        };
+        var dialog = DialogService.Show<AddressEditForm>(address is null ? "Add Address" : "Edit Address", parameters);
+        var result = await dialog.Result;
+        if (!result.Canceled) await ReloadAddressesAsync();
+    }
+
+    private async Task ReloadAddressesAsync()
+    {
+        if (!PartyId.HasValue) return;
+        var updated = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId.Value}");
+        party.Addresses = updated?.Addresses?.Select(a => new AddAddressCommand
+        {
+            CountryCode = a.CountryCode,
+            City = a.City,
+            AddressLine = a.AddressLine,
+            PostalCode = a.PostalCode,
+            IsPrimary = a.IsPrimary,
+            Id = a.Id
+        }).ToList() ?? new();
+        StateHasChanged();
+    }
+
+    private void RemoveAddress(AddAddressCommand addr) => party.Addresses.Remove(addr);
+
+    private void AddLocalizationForSelectedLanguage()
+    {
+        if (string.IsNullOrEmpty(selectedLanguage)) return;
+
+        var newLoc = new UpsertLocalizationCommand
+        {
+            PartyId = PartyId ?? Guid.Empty,
+            LanguageCode = selectedLanguage,
+            DisplayName = string.Empty,
+            LegalName = string.Empty,
+            FirstName = string.Empty,
+            LastName = string.Empty
+        };
+
+        var parameters = new DialogParameters
+    {
+        { "Localization", newLoc }
+    };
+
+        var dialog = DialogService.Show<LocalizationForm>("Add Localization", parameters);
+        dialog.Result.ContinueWith(t =>
+        {
+            if (!t.Result.Canceled)
+            {
+                party.Localizations.Add(newLoc);
+                availableLanguages.Remove(selectedLanguage);
+                selectedLanguage = null;
+                StateHasChanged();
+            }
+        });
+    }
+
+
+    private void RemoveLocalization(UpsertLocalizationCommand loc)
+    {
+        party.Localizations.Remove(loc);
+        availableLanguages.Add(loc.LanguageCode);
+    }
+
+    private void OpenLocalizationDialog(UpsertLocalizationCommand? loc)
+    {
+        var command = loc is null
+            ? new UpsertLocalizationCommand { PartyId = PartyId ?? Guid.Empty }
+            : new UpsertLocalizationCommand
+            {
+                Id = loc.Id,
+                PartyId = PartyId ?? Guid.Empty,
+                LanguageCode = loc.LanguageCode,
+                DisplayName = loc.DisplayName,
+                LegalName = loc.LegalName,
+                FirstName = loc.FirstName,
+                LastName = loc.LastName
+            };
+
+        var parameters = new DialogParameters
+    {
+        { "Localization", command }
+    };
+
+        var dialog = DialogService.Show<LocalizationForm>(loc is null ? "Add Localization" : "Edit Localization", parameters);
+        dialog.Result.ContinueWith(t =>
+        {
+            if (!t.Result.Canceled)
+                LoadLocalizationAsync(); // ری‌لود مجدد لیست localizations بعد از ذخیره
+        });
+    }
+
+
+    private async Task LoadLocalizationAsync()
+    {
+        if (!PartyId.HasValue) return;
+        var updated = await Http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{PartyId.Value}");
+        party.Localizations = updated?.Localizations?.Select(l => new UpsertLocalizationCommand
+        {
+            Id = l.Id,
+            LanguageCode = l.LanguageCode,
+            DisplayName = l.DisplayName,
+            LegalName = l.LegalName,
+            FirstName = l.FirstName,
+            LastName = l.LastName
+        }).ToList() ?? new();
+        availableLanguages = availableLanguages.Except(party.Localizations.Select(l => l.LanguageCode)).ToList();
+        StateHasChanged();
+    }
+
+    private async Task OnRoleChanged((PartyRole role, bool enable) args)
+    {
+        if (args.enable)
+            party.Roles |= args.role;
+        else
+            party.Roles &= ~args.role;
+    }
+
     private async Task SaveAsync()
     {
-        if (form is not null) await form.Validate();
+        if (form is not null)
+        {
+            await form.Validate();
+            if (!form.IsValid) return;
+        }
 
         if (PartyId.HasValue)
         {
-            await Http.PutAsJsonAsync($"api/parties/{PartyId.Value}", new UpdatePartyCommand
+            var cmd = new UpdatePartyCommand
             {
-                Type = party.Type,
-                IsActive = party.IsActive,
-                Roles = 0
-            });
-            Snackbar.Add("Party updated", Severity.Success);
-        }
-        else
-        {
-            await Http.PostAsJsonAsync("api/parties", new
-            {
-                Type = party.Type,
-                IsActive = party.IsActive,
-                Roles = 0,
+                PartyId = PartyId.Value,
                 Email = party.Email,
                 Phone = party.Phone,
                 Mobile = party.Mobile,
-                Localizations = new List<object>(),
-                Addresses = new List<object>()
-            });
-            Snackbar.Add("Party created", Severity.Success);
+                NationalId = party.NationalId,
+                BirthDate = party.BirthDate,
+                IsActive = party.IsActive,
+                Roles = party.Roles
+            };
+            await Http.PutAsJsonAsync($"api/parties/{PartyId.Value}", cmd);
+        }
+        else
+        {
+            var cmd = new CreatePartyCommand
+            {
+                Type = party.Type,
+                Email = party.Email,
+                Phone = party.Phone,
+                Mobile = party.Mobile,
+                NationalId = party.NationalId,
+                BirthDate = party.BirthDate,
+                IsActive = party.IsActive,
+                Roles = party.Roles,
+                Addresses = party.Addresses,
+                Localizations = party.Localizations
+            };
+            var response = await Http.PostAsJsonAsync("api/parties", cmd);
+            if (response.IsSuccessStatusCode)
+            {
+                var created = await response.Content.ReadFromJsonAsync<PartyDetailResponseDto>();
+                PartyId = created?.Id;
+            }
         }
 
         MudDialog.Close(DialogResult.Ok(true));
     }
-    private void CancelAsync() => MudDialog.Cancel();
 
+    private void CancelAsync() => MudDialog.Cancel();
 }

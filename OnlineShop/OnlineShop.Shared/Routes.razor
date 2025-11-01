@@ -2,9 +2,6 @@
 @using MudBlazor
 @using MudBlazor.Services
 
-<MudThemeProvider/>
-<MudDialogProvider />
-<MudSnackbarProvider />
 
 <Router AppAssembly="@typeof(MainLayout).Assembly">
     <Found Context="routeData">
@@ -14,7 +11,7 @@
     <NotFound>
         <LayoutView Layout="@typeof(MainLayout)">
             <MudText Typo="Typo.h5" Class="m-4">
-                صفحه پیدا نشد.
+                Page not found.
             </MudText>
         </LayoutView>
     </NotFound>

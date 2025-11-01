@@ -1,24 +1,31 @@
 ﻿@using MudBlazor
 @using OnlineShop.Shared.Services
 @inject PartyService PartyService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 <MudForm @ref="form">
     <MudText Typo="Typo.h6">@Title</MudText>
-    <MudTextField @bind-Value="model.CountryCode" Label="Country" />
-    <MudTextField @bind-Value="model.City" Label="City" />
+
+    <MudTextField @bind-Value="model.CountryCode" Label="Country" Required="true" />
+    <MudTextField @bind-Value="model.City" Label="City" Required="true" />
     <MudTextField @bind-Value="model.AddressLine" Label="Address Line" />
     <MudTextField @bind-Value="model.PostalCode" Label="Postal Code" />
     <MudCheckBox T="bool" @bind-Checked="model.IsPrimary" Label="Primary" />
 
-    <MudButton Color="Color.Primary" OnClick="SaveAsync">Save</MudButton>
+    <MudButton Color="Color.Primary" OnClick="SaveAsync" Class="me-2">Save</MudButton>
     <MudButton Color="Color.Secondary" OnClick="CancelAsync">Cancel</MudButton>
 </MudForm>
 
 @code {
+
     [Parameter] public string Title { get; set; } = "Address";
     [Parameter] public Guid PartyId { get; set; }
     [Parameter] public PartyAddressResponseDto? Address { get; set; }
     [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
 
     private MudForm? form;
     private PartyAddressResponseDto model = new();
@@ -41,16 +48,37 @@
 
     private async Task SaveAsync()
     {
-        if (Address == null)
-            await PartyService.AddAddressAsync(PartyId, model);
-        else
-            await PartyService.UpdateAddressAsync(PartyId, model.Id, model);
+        if (form is not null)
+        {
+            await form.Validate();
+            if (!form.IsValid)
+                return;
+        }
 
-        await OnClose.InvokeAsync(true);
+        try
+        {
+            if (Address == null)
+            {
+                await PartyService.AddAddressAsync(PartyId, model);
+                Snackbar.Add("Address added successfully", Severity.Success);
+            }
+            else
+            {
+                await PartyService.UpdateAddressAsync(PartyId, model.Id, model);
+                Snackbar.Add("Address updated successfully", Severity.Success);
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to save address: {ex.Message}", Severity.Error);
+        }
     }
 
-    private async Task CancelAsync()
+    private void CancelAsync()
     {
-        await OnClose.InvokeAsync(false);
+        MudDialog.Cancel();
     }
 }
+

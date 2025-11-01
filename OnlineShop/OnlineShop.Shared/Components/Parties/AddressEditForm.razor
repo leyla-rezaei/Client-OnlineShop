@@ -3,20 +3,43 @@
 @inject ISnackbar Snackbar
 @using MudBlazor
 
-<MudForm @ref="form">
-    <MudTextField Label="Country" @bind-Value="address.CountryCode" />
-    <MudTextField Label="City" @bind-Value="address.City" />
-    <MudTextField Label="Address Line" @bind-Value="address.AddressLine" />
-    <MudTextField Label="Postal Code" @bind-Value="address.PostalCode" />
-    <MudCheckBox T="bool" Label="Primary" @bind-Checked="address.IsPrimary" />
+<MudForm @ref="form" Class="pa-4">
 
-    <MudButton Color="Color.Primary" OnClick="@SaveAsync">Save</MudButton>
-    <MudButton Color="Color.Secondary" OnClick="@CancelAsync">Cancel</MudButton>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField Label="Country Code" @bind-Value="address.CountryCode" Required="true" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField Label="City" @bind-Value="address.City" Required="true" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField Label="Address Line" @bind-Value="address.AddressLine" Required="true" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField Label="Postal Code" @bind-Value="address.PostalCode" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudCheckBox T="bool" Label="Primary" @bind-Checked="address.IsPrimary" />
+
+        </MudItem>
+    </MudGrid>
+
+    <MudDivider Class="my-4" />
+
+    <MudGrid>
+        <MudItem xs="6">
+            <MudButton Color="Color.Primary" OnClick="SaveAsync" Variant="Variant.Filled">Save</MudButton>
+        </MudItem>
+        <MudItem xs="6">
+            <MudButton Color="Color.Secondary" OnClick="CancelAsync" Variant="Variant.Outlined">Cancel</MudButton>
+        </MudItem>
+    </MudGrid>
+
 </MudForm>
 
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public Guid PartyId { get; set; }
+    [Parameter] public Guid? PartyId { get; set; }
     [Parameter] public PartyAddressResponseDto? Address { get; set; }
 
     private MudForm? form;
@@ -40,17 +63,48 @@
 
     private async Task SaveAsync()
     {
-        if (form is not null) await form.Validate();
-
-        if (Address == null)
+        if (form is not null)
         {
-            await Http.PostAsJsonAsync($"api/parties/{PartyId}/addresses", address);
-            Snackbar.Add("Address added successfully", Severity.Success);
+            await form.Validate();
+            if (!form.IsValid) return;
+        }
+
+        if (Address != null)
+        {
+            var cmd = new UpdateAddressCommand
+            {
+                PartyId = PartyId!.Value,
+                AddressId = Address.Id,
+                CountryCode = address.CountryCode,
+                City = address.City,
+                AddressLine = address.AddressLine,
+                PostalCode = address.PostalCode,
+                IsPrimary = address.IsPrimary
+            };
+
+            var response = await Http.PutAsJsonAsync($"api/parties/{PartyId}/addresses/{Address.Id}", cmd);
+            if (response.IsSuccessStatusCode)
+                Snackbar.Add("Address updated successfully", Severity.Success);
+            else
+                Snackbar.Add("Failed to update address", Severity.Error);
         }
         else
         {
-            await Http.PutAsJsonAsync($"api/parties/{PartyId}/addresses/{Address.Id}", address);
-            Snackbar.Add("Address updated successfully", Severity.Success);
+            var cmd = new AddAddressCommand
+            {
+                PartyId = PartyId!.Value,
+                CountryCode = address.CountryCode,
+                City = address.City,
+                AddressLine = address.AddressLine,
+                PostalCode = address.PostalCode,
+                IsPrimary = address.IsPrimary
+            };
+
+            var response = await Http.PostAsJsonAsync($"api/parties/{PartyId}/addresses", cmd);
+            if (response.IsSuccessStatusCode)
+                Snackbar.Add("Address added successfully", Severity.Success);
+            else
+                Snackbar.Add("Failed to add address", Severity.Error);
         }
 
         MudDialog.Close(DialogResult.Ok(true));

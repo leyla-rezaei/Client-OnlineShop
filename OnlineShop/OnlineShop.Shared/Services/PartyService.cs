@@ -90,6 +90,14 @@ public class PartyService
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<List<PartyAddressResponseDto>> GetAddressesAsync(Guid partyId)
+    {
+       
+            var party = await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
+            return party?.Addresses?.ToList() ?? new List<PartyAddressResponseDto>();
+    }
+
+
     // Localizations
     public async Task<Guid?> UpsertLocalizationAsync(Guid partyId, PartyLocalizationResponseDto loc)
     {
@@ -105,6 +113,11 @@ public class PartyService
     }
 
     public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang)
-        => await _http.GetFromJsonAsync<PartyLocalizationResponseDto>(
-            $"api/parties/{partyId}/localizations?lang={lang}");
+    {
+        return await _http.GetFromJsonAsync<PartyLocalizationResponseDto>($"api/parties/{partyId}/localizations?lang={lang}");
+
+    }
+
+
+
 }
