@@ -12,5 +12,7 @@ namespace OnlineShop.Shared.Modules.Parties.Dto
         public DateTime? BirthDate { get; set; }
         public bool IsActive { get; set; }
         public PartyRole Roles { get; set; }
+        public List<AddAddressCommand>? Addresses { get; set; }
+        public List<UpsertLocalizationCommand> Localizations { get; set; } = new();
     }
 }
