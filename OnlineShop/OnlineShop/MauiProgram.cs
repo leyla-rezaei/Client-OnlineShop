@@ -28,6 +28,7 @@ namespace OnlineShop
             // Add device-specific services used by the Client.Shared project
             builder.Services.AddSingleton<IFormFactor, FormFactor>();
             builder.Services.AddScoped<PartyService>();
+            builder.Services.AddScoped<SettingsService>();
 
 
 

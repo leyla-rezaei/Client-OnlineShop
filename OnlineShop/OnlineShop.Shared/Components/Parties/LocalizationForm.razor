@@ -1,88 +1,186 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Dto
-@using MudBlazor
-@inject HttpClient Http
+@using OnlineShop.Shared.Modules.Settings.Dto
+@using OnlineShop.Shared.Services
+@inject PartyService PartyService
+@inject SettingsService SettingsService
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@using MudBlazor
 
-<MudForm @ref="form" Class="pa-4">
+<MudPaper Class="pa-4">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.h6">Personal Information</MudText>
 
-    <MudTextField Label="Language Code" @bind-Value="localization.LanguageCode" Required="true" Disabled="true" />
-    <MudTextField Label="Display Name" @bind-Value="localization.DisplayName" Required="true" />
-    <MudTextField Label="Legal Name" @bind-Value="localization.LegalName" />
-    <MudTextField Label="First Name" @bind-Value="localization.FirstName" />
-    <MudTextField Label="Last Name" @bind-Value="localization.LastName" />
-
-    <MudDivider Class="my-2" />
-
-    <MudGrid>
-        <MudItem xs="6">
-            <MudButton Color="Color.Primary" OnClick="SaveAsync" Variant="Variant.Filled">Save</MudButton>
-        </MudItem>
-        <MudItem xs="6">
-            <MudButton Color="Color.Secondary" OnClick="CancelAsync" Variant="Variant.Outlined">Cancel</MudButton>
-        </MudItem>
-    </MudGrid>
-</MudForm>
-
-@code {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public UpsertLocalizationCommand? Localization { get; set; }
-
-    private MudForm? form;
-    private UpsertLocalizationCommand localization = new();
-
-    protected override void OnInitialized()
-    {
-        if (Localization != null)
+        @if (isLoading)
         {
-            localization = new UpsertLocalizationCommand
-            {
-                Id = Localization.Id,
-                PartyId = Localization.PartyId,
-                LanguageCode = Localization.LanguageCode,
-                DisplayName = Localization.DisplayName,
-                LegalName = Localization.LegalName,
-                FirstName = Localization.FirstName,
-                LastName = Localization.LastName
-            };
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" />
+        }
+        else if (availableLanguages.Count == 0)
+        {
+            <MudAlert Severity="Severity.Warning" Elevation="0">
+                No languages found from server.
+            </MudAlert>
         }
         else
         {
-            localization = new UpsertLocalizationCommand
-            {
-                Id = Guid.NewGuid()
-               
-            };
+            <MudSelect T="string" Label="Language" @bind-Value="selectedLang">
+                @foreach (var lang in availableLanguages)
+                {
+                    <MudSelectItem Value="@lang.Id">@lang.Name</MudSelectItem>
+                }
+            </MudSelect>
         }
+
+        <MudTable Items="@localizations" Dense="true" Hover="true" Striped="true">
+            <HeaderContent>
+                <MudTh>Language</MudTh>
+                <MudTh>Display Name</MudTh>
+                <MudTh>Legal Name</MudTh>
+                <MudTh>First Name</MudTh>
+                <MudTh>Last Name</MudTh>
+                <MudTh>Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.LanguageCode</MudTd>
+                <MudTd>@context.DisplayName</MudTd>
+                <MudTd>@context.LegalName</MudTd>
+                <MudTd>@context.FirstName</MudTd>
+                <MudTd>@context.LastName</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
+                                   OnClick="@(() => EditLocalization(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                   OnClick="@(() => DeleteLocalization(context.Id))" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled"
+                   Disabled="@string.IsNullOrEmpty(selectedLang)"
+                   OnClick="@StartAdd">
+            Add Personal Information
+        </MudButton>
+
+        @if (editLoc != null)
+        {
+            <MudPaper Class="pa-4 mt-3" Elevation="1">
+                <MudText Typo="Typo.subtitle1">@((editLoc.Id == Guid.Empty) ? "Add Information" : "Edit Information")</MudText>
+
+                <MudGrid Class="mt-2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Display Name" @bind-Value="editLoc.DisplayName" Required="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Legal Name" @bind-Value="editLoc.LegalName" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="First Name" @bind-Value="editLoc.FirstName" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Last Name" @bind-Value="editLoc.LastName" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudStack Row="true" Spacing="2" Class="mt-3">
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@SaveAsync">Save</MudButton>
+                    <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@CancelEdit">Cancel</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter] public Guid PartyId { get; set; }
+
+    private List<PartyLocalizationResponseDto> localizations = new();
+    private PartyLocalizationResponseDto? editLoc;
+    private string? selectedLang;
+    private List<LanguageResponseDto> availableLanguages = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLanguagesAsync();
+        await LoadLocalizationsAsync();
+    }
+
+    private async Task LoadLanguagesAsync()
+    {
+        try
+        {
+            isLoading = true;
+            availableLanguages = (await SettingsService.GetLanguagesAsync()).ToList();
+        }
+        catch
+        {
+            Snackbar.Add("Error loading languages from server.", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadLocalizationsAsync()
+    {
+        var party = await PartyService.GetPartyDetailsAsync(PartyId);
+        localizations = party?.Localizations?.ToList() ?? new();
+    }
+
+    private void StartAdd()
+    {
+        editLoc = new PartyLocalizationResponseDto { LanguageCode = selectedLang! };
+    }
+
+    private void EditLocalization(PartyLocalizationResponseDto loc)
+    {
+        editLoc = new PartyLocalizationResponseDto
+        {
+            Id = loc.Id,
+            LanguageCode = loc.LanguageCode,
+            DisplayName = loc.DisplayName,
+            LegalName = loc.LegalName,
+            FirstName = loc.FirstName,
+            LastName = loc.LastName
+        };
+
+        StateHasChanged(); // 🔹 Refresh UI for modal display
     }
 
     private async Task SaveAsync()
     {
-        if (form is not null)
+        if (string.IsNullOrWhiteSpace(editLoc?.DisplayName))
         {
-            await form.Validate();
-            if (!form.IsValid) return;
+            Snackbar.Add("Display name is required.", Severity.Warning);
+            return;
         }
 
-        try
+        var id = await PartyService.UpsertLocalizationAsync(PartyId, editLoc!);
+        if (id != null)
         {
-            var url = $"api/parties/{localization.PartyId}/localizations";
-            var response = await Http.PostAsJsonAsync(url, localization);
-
-            if (response.IsSuccessStatusCode)
-            {
-                Snackbar.Add(Localization == null ? "Localization added successfully" : "Localization updated successfully", Severity.Success);
-                MudDialog.Close(DialogResult.Ok(true));
-            }
-            else
-            {
-                Snackbar.Add("Failed to save localization", Severity.Error);
-            }
+            Snackbar.Add("Information saved successfully.", Severity.Success);
+            editLoc = null;
+            await LoadLocalizationsAsync();
         }
-        catch (Exception ex)
+        else
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add("Error saving information.", Severity.Error);
         }
     }
 
-    private void CancelAsync() => MudDialog.Cancel();
+    private async Task DeleteLocalization(Guid id)
+    {
+        bool? confirm = await DialogService.ShowMessageBox("Delete", "Are you sure you want to delete this localization?",
+            yesText: "Yes", cancelText: "No");
+
+        if (confirm == true)
+        {
+            await PartyService.RemoveLocalizationAsync(PartyId, id);
+            Snackbar.Add("Deleted successfully.", Severity.Success);
+            await LoadLocalizationsAsync();
+        }
+    }
+
+    private void CancelEdit() => editLoc = null;
 }

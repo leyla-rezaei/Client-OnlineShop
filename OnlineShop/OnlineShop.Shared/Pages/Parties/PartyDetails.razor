@@ -168,7 +168,7 @@
     private async Task OpenAddressDialog(PartyAddressResponseDto? address)
     {
         var parameters = new DialogParameters { { "PartyId", PartyId }, { "Address", address } };
-        var dialog = DialogService.Show<AddressEditForm>(address is null ? "Add Address" : "Edit Address", parameters);
+        var dialog = DialogService.Show<AddressForm>(address is null ? "Add Address" : "Edit Address", parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadPartyAsync();
     }

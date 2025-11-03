@@ -27,6 +27,7 @@ builder.Services.AddScoped(sp => new HttpClient
 // Add custom services
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddScoped<PartyService>();
+builder.Services.AddScoped<SettingsService>();
 
 
 
