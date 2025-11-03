@@ -23,15 +23,15 @@
         }
         else
         {
-            <MudSelect T="string" Label="Language" @bind-Value="selectedLang">
+            <MudSelect T="string" Label="Language" @bind-Value="selectedLang" Required="true">
                 @foreach (var lang in availableLanguages)
                 {
-                    <MudSelectItem Value="@lang.Id">@lang.Name</MudSelectItem>
+                    <MudSelectItem Value="@lang.Id">@lang.Name (@lang.Id)</MudSelectItem>
                 }
             </MudSelect>
         }
 
-        <MudTable Items="@localizations" Dense="true" Hover="true" Striped="true">
+        <MudTable Items="@localizations" Dense="true" Hover="true" Striped="true" Class="mt-2">
             <HeaderContent>
                 <MudTh>Language</MudTh>
                 <MudTh>Display Name</MudTh>
@@ -57,13 +57,13 @@
 
         <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled"
                    Disabled="@string.IsNullOrEmpty(selectedLang)"
-                   OnClick="@StartAdd">
+                   OnClick="@StartAdd" Class="mt-3">
             Add Personal Information
         </MudButton>
 
         @if (editLoc != null)
         {
-            <MudPaper Class="pa-4 mt-3" Elevation="1">
+            <MudPaper Class="pa-4 mt-3" Elevation="2">
                 <MudText Typo="Typo.subtitle1">@((editLoc.Id == Guid.Empty) ? "Add Information" : "Edit Information")</MudText>
 
                 <MudGrid Class="mt-2">
@@ -126,11 +126,29 @@
     {
         var party = await PartyService.GetPartyDetailsAsync(PartyId);
         localizations = party?.Localizations?.ToList() ?? new();
+        StateHasChanged();
     }
 
     private void StartAdd()
     {
-        editLoc = new PartyLocalizationResponseDto { LanguageCode = selectedLang! };
+        if (string.IsNullOrEmpty(selectedLang))
+        {
+            Snackbar.Add("Select a language first.", Severity.Warning);
+            return;
+        }
+
+        var existing = localizations.FirstOrDefault(l => l.LanguageCode == selectedLang);
+        if (existing != null)
+        {
+            EditLocalization(existing);
+            return;
+        }
+
+        editLoc = new PartyLocalizationResponseDto
+        {
+            Id = Guid.Empty,
+            LanguageCode = selectedLang!
+        };
     }
 
     private void EditLocalization(PartyLocalizationResponseDto loc)
@@ -144,8 +162,6 @@
             FirstName = loc.FirstName,
             LastName = loc.LastName
         };
-
-        StateHasChanged(); // 🔹 Refresh UI for modal display
     }
 
     private async Task SaveAsync()
@@ -176,9 +192,16 @@
 
         if (confirm == true)
         {
-            await PartyService.RemoveLocalizationAsync(PartyId, id);
-            Snackbar.Add("Deleted successfully.", Severity.Success);
-            await LoadLocalizationsAsync();
+            var success = await PartyService.RemoveLocalizationAsync(PartyId, id);
+            if (success)
+            {
+                Snackbar.Add("Deleted successfully.", Severity.Success);
+                await LoadLocalizationsAsync();
+            }
+            else
+            {
+                Snackbar.Add("Error deleting item.", Severity.Error);
+            }
         }
     }
 

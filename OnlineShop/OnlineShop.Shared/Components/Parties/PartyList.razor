@@ -1,0 +1,125 @@
+﻿@using MudBlazor
+@using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Modules.Parties.Enums
+@inject PartyService PartyService
+@inject SettingsService SettingsService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h4">Parties</MudText>
+    <MudDivider Class="my-2" />
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="4">
+            <MudTextField Label="Search" @bind-Value="searchTerm" Immediate="true" />
+        </MudItem>
+        <MudItem xs="12" sm="3">
+            <MudSelect T="PartyType?" Label="Type" @bind-Value="filterType">
+                <MudSelectItem T="PartyType?" Value="null">All</MudSelectItem>
+                <MudSelectItem T="PartyType?" Value="PartyType.Person">Person</MudSelectItem>
+                <MudSelectItem T="PartyType?" Value="PartyType.Organization">Organization</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="3">
+            <MudSelect T="PartyRole?" Label="Role" @bind-Value="filterRole">
+                <MudSelectItem T="PartyRole?" Value="null">All</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.Customer">Customer</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.Supplier">Supplier</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.Staff">Staff</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.User">User</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="2">
+            <MudCheckBox T="bool" Label="Active Only" @bind-Checked="filterActive" />
+        </MudItem>
+    </MudGrid>
+
+    <MudTable Items="@parties" Dense="true" Hover="true" Striped="true" Bordered="true">
+        <HeaderContent>
+            <MudTh>Name</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>Type</MudTh>
+            <MudTh>Active</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.DisplayName</MudTd>
+            <MudTd>@context.FirstName</MudTd>
+            <MudTd>@context.Type</MudTd>
+            <MudTd>
+                <MudCheckBox T="bool" Checked="@context.IsActive" Disabled="true" />
+            </MudTd>
+            <MudTd>
+                <MudButton Color="Color.Primary" Size="Size.Small" OnClick="@(async () => await EditParty(context.Id))">
+                    Edit
+                </MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudButton Color="Color.Primary" Class="mt-4" StartIcon="@Icons.Material.Filled.Add" OnClick="AddParty">
+        Add Party
+    </MudButton>
+</MudPaper>
+
+@code {
+    private List<PartyListItemDto> parties = new();
+    private string? searchTerm;
+    private PartyType? filterType;
+    private PartyRole? filterRole;
+    private bool filterActive = false;
+    private IEnumerable<string> languages = new List<string>();
+    private string selectedLang = "en";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLanguagesAsync();
+        await LoadPartiesAsync();
+    }
+
+    private async Task LoadLanguagesAsync()
+    {
+        var langs = await SettingsService.GetLanguagesAsync();
+        languages = langs.Select(l => l.Id).ToList();
+        selectedLang = languages.FirstOrDefault() ?? "en";
+    }
+
+    private async Task LoadPartiesAsync()
+    {
+        try
+        {
+            var result = await PartyService.SearchPartiesAsync(
+                page: 1,
+                pageSize: 50,
+                term: searchTerm,
+                type: filterType,
+                anyRole: filterRole,
+                isActive: filterActive,
+                lang: selectedLang
+            );
+            parties = result.Items.ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load parties: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task AddParty()
+    {
+        var parameters = new DialogParameters();
+        var dialog = DialogService.Show<PartyForm>("Add Party", parameters);
+        var result = await dialog.Result;
+        if (!result.Canceled) await LoadPartiesAsync();
+    }
+
+    private async Task EditParty(Guid partyId)
+    {
+        var parameters = new DialogParameters { { "PartyId", partyId } };
+        var dialog = DialogService.Show<PartyForm>("Edit Party", parameters);
+        var result = await dialog.Result;
+        if (!result.Canceled) await LoadPartiesAsync();
+    }
+}

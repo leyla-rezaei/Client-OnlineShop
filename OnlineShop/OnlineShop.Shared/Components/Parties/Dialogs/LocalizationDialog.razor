@@ -1,16 +1,28 @@
 ﻿@using MudBlazor
+@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Modules.Settings.Dto
 @using OnlineShop.Shared.Services
+
 @inject PartyService PartyService
+@inject SettingsService SettingsService
 @inject ISnackbar Snackbar
 
 <MudForm @ref="form">
     <MudText Typo="Typo.h6">@Title</MudText>
 
-    <MudTextField @bind-Value="model.LanguageCode" Label="Language Code" Required="true" Disabled="@IsEdit" />
+    <MudSelect T="string" Label="Language" @bind-Value="model.LanguageCode" Disabled="@IsEdit" Required="true">
+        @foreach (var lang in Languages)
+        {
+            <MudSelectItem T="string" Value="@lang.Id">@lang.Name (@lang.Id)</MudSelectItem>
+        }
+    </MudSelect>
+
     <MudTextField @bind-Value="model.DisplayName" Label="Display Name" Required="true" />
     <MudTextField @bind-Value="model.LegalName" Label="Legal Name" />
     <MudTextField @bind-Value="model.FirstName" Label="First Name" />
     <MudTextField @bind-Value="model.LastName" Label="Last Name" />
+
+    <MudDivider Class="my-3" />
 
     <MudButton Color="Color.Primary" OnClick="SaveAsync" Class="me-2">Save</MudButton>
     <MudButton Color="Color.Secondary" OnClick="CancelAsync">Cancel</MudButton>
@@ -18,8 +30,6 @@
 
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-
-
     [Parameter] public string Title { get; set; } = "Localization";
     [Parameter] public Guid PartyId { get; set; }
     [Parameter] public PartyLocalizationResponseDto? Localization { get; set; }
@@ -27,9 +37,12 @@
     private MudForm? form;
     private PartyLocalizationResponseDto model = new();
     private bool IsEdit => Localization != null;
+    private List<LanguageResponseDto> Languages = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        Languages = (await SettingsService.GetLanguagesAsync()).ToList();
+
         if (IsEdit)
         {
             model = new PartyLocalizationResponseDto
@@ -41,21 +54,40 @@
                 LastName = Localization.LastName
             };
         }
+        else
+        {
+            model.LanguageCode = Languages.FirstOrDefault()?.Id ?? "en-US";
+        }
     }
 
     private async Task SaveAsync()
     {
-        if (form is not null)
-        {
-            await form.Validate();
-            if (!form.IsValid)
-                return;
-        }
+        await form!.Validate();
+        if (!form.IsValid)
+            return;
 
         try
         {
             await PartyService.UpsertLocalizationAsync(PartyId, model);
-            Snackbar.Add(IsEdit ? "Localization updated successfully" : "Localization added successfully", Severity.Success);
+
+            var allLangs = Languages.Select(l => l.Id).ToList();
+
+            var missingLangs = allLangs.Where(l => l != model.LanguageCode).ToList();
+
+            foreach (var lang in missingLangs)
+            {
+                var emptyLoc = new PartyLocalizationResponseDto
+                {
+                    LanguageCode = lang,
+                    DisplayName = "",
+                    LegalName = "",
+                    FirstName = "",
+                    LastName = ""
+                };
+                await PartyService.UpsertLocalizationAsync(PartyId, emptyLoc);
+            }
+
+            Snackbar.Add(IsEdit ? "Localization updated successfully" : "Localization(s) created successfully", Severity.Success);
             MudDialog.Close(DialogResult.Ok(true));
         }
         catch (Exception ex)
@@ -64,8 +96,5 @@
         }
     }
 
-    private void CancelAsync()
-    {
-        MudDialog.Cancel();
-    }
+    private void CancelAsync() => MudDialog.Cancel();
 }
