@@ -12,7 +12,7 @@
     <MudButton Color="Color.Primary" OnClick="@AddParty">Add Party</MudButton>
 </div>
 
-<MudTable @ref="table" ServerData="LoadParties" Hover="true" Striped="true" Bordered="true"
+<MudTable @ref="table" ServerData="LoadParties" Dense Hover="true" Striped="true" Bordered="true"
           RowsPerPage="10" Class="mt-4">
     <HeaderContent>
         <MudTh>Type</MudTh>
