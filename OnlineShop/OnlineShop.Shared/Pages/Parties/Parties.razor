@@ -5,9 +5,6 @@
 @using OnlineShop.Shared.Modules.Common
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Services
-@inject PartyService PartyService
-@inject ISnackbar Snackbar
-@inject MudBlazor.IDialogService DialogService
 
 <MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
 
@@ -44,88 +41,3 @@
     </RowTemplate>
 </MudTable>
 
-@code {
-    private MudTable<PartyListItemDto>? table;
-
-    // Load parties using PartyService
-    private async Task<TableData<PartyListItemDto>> LoadParties(TableState state, CancellationToken cancellationToken)
-    {
-        try
-        {
-            int page = state.Page + 1;
-            int pageSize = state.PageSize;
-
-            var (items, total) = await PartyService.SearchPartiesAsync(
-                page: page,
-                pageSize: pageSize,
-                lang: "en"
-            );
-
-            return new TableData<PartyListItemDto>
-            {
-                Items = items.ToList(),
-                TotalItems = total
-            };
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Failed to load parties: {ex.Message}", Severity.Error);
-            return new TableData<PartyListItemDto>
-            {
-                Items = new List<PartyListItemDto>(),
-                TotalItems = 0
-            };
-        }
-    }
-
-    private async Task ReloadTableAsync()
-    {
-        if (table is not null)
-            await table.ReloadServerData();
-    }
-
-    private async Task AddParty()
-    {
-        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
-        var dialog = DialogService.Show<PartyForm>("Add Party", options);
-        var result = await dialog.Result;
-
-        if (!result.Canceled)
-            await ReloadTableAsync();
-    }
-
-    private async Task EditParty(Guid id)
-    {
-        var parameters = new DialogParameters { { "PartyId", id } };
-        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
-        var dialog = DialogService.Show<PartyForm>("Edit Party", parameters, options);
-        var result = await dialog.Result;
-
-        if (!result.Canceled)
-            await ReloadTableAsync();
-    }
-
-    private async Task ArchiveParty(Guid id)
-    {
-        bool? confirm = await DialogService.ShowMessageBox(
-            "Confirm Archive",
-            "Are you sure you want to archive this party?",
-            yesText: "Archive",
-            cancelText: "Cancel"
-        );
-
-        if (confirm != true)
-            return;
-
-        var success = await PartyService.ArchivePartyAsync(id);
-        if (success)
-        {
-            Snackbar.Add("Party archived successfully", Severity.Success);
-            await ReloadTableAsync();
-        }
-        else
-        {
-            Snackbar.Add("Failed to archive party", Severity.Error);
-        }
-    }
-}

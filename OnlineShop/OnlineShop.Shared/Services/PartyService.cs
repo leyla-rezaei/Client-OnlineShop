@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using Microsoft.AspNetCore.Components;
 using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
@@ -8,31 +9,53 @@ namespace OnlineShop.Shared.Services;
 public class PartyService
 {
     private readonly HttpClient _http;
+    private readonly HttpClientHelper _helperMethodes;
 
-    public PartyService(HttpClient http)
+    public PartyService(HttpClient http, HttpClientHelper helperMethodes)
     {
         _http = http;
+        _helperMethodes = helperMethodes;
     }
 
     // Search Parties
-    public async Task<(IEnumerable<PartyListItemDto> Items, int Total)> SearchPartiesAsync(
+
+    public async Task<PagedResult<PartyListItemDto>> SearchPartiesAsync(
         int page = 1, int pageSize = 20, string? term = null,
         PartyType? type = null, PartyRole? anyRole = null,
         bool? isActive = null, string lang = "en")
     {
-        var query = $"api/parties/search?page={page}&pageSize={pageSize}&lang={lang}";
-        if (!string.IsNullOrWhiteSpace(term)) query += $"&term={term}";
-        if (type.HasValue) query += $"&type={type}";
-        if (anyRole.HasValue) query += $"&anyRole={anyRole}";
-        if (isActive.HasValue) query += $"&isActive={isActive}";
+        var filters = new Dictionary<string, string> {
+            { "lang", "en-US" }
+        };
 
-        var result = await _http.GetFromJsonAsync<PagedResult<PartyListItemDto>>(query);
-        return (result?.Items ?? Enumerable.Empty<PartyListItemDto>(), result?.Total ?? 0);
+        if (term is not null) filters.Add("term", term);
+        //if (type is not  null) filters.Add("type", $"{}");
+
+        var result = await _helperMethodes.GetList<PartyListItemDto>($"parties/search", 1, 10);
+        return result;
     }
+
+    //public async Task<(IEnumerable<PartyListItemDto> Items, int Total)> SearchPartiesAsync(
+    //    int page = 1, int pageSize = 20, string? term = null,
+    //    PartyType? type = null, PartyRole? anyRole = null,
+    //    bool? isActive = null, string lang = "en")
+    //{
+    //    var query = $"api/parties/search?page={page}&pageSize={pageSize}&lang={lang}";
+    //    if (!string.IsNullOrWhiteSpace(term)) query += $"&term={term}";
+    //    if (type.HasValue) query += $"&type={type}";
+    //    if (anyRole.HasValue) query += $"&anyRole={anyRole}";
+    //    if (isActive.HasValue) query += $"&isActive={isActive}";
+
+    //    var result = await _http.GetFromJsonAsync<PagedResult<PartyListItemDto>>(query);
+    //    return (result?.Items ?? Enumerable.Empty<PartyListItemDto>(), result?.Total ?? 0);
+    //}
 
     // Get Party Details
     public async Task<PartyDetailResponseDto?> GetPartyDetailsAsync(Guid partyId)
-        => await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
+        //=> await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
+        {
+        return await _helperMethodes.GetSingle<PartyDetailResponseDto>($"parties/{partyId}");
+    }
 
     // Create Party
     public async Task<Guid?> CreatePartyAsync(CreatePartyCommand command)
@@ -92,9 +115,9 @@ public class PartyService
 
     public async Task<List<PartyAddressResponseDto>> GetAddressesAsync(Guid partyId)
     {
-       
-            var party = await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
-            return party?.Addresses?.ToList() ?? new List<PartyAddressResponseDto>();
+
+        var party = await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
+        return party?.Addresses?.ToList() ?? new List<PartyAddressResponseDto>();
     }
 
 
