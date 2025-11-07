@@ -71,7 +71,7 @@
     private PartyRole? filterRole;
     private bool filterActive = false;
     private IEnumerable<string> languages = new List<string>();
-    private string selectedLang = "en";
+    private string selectedLang = "en-US";
 
     protected override async Task OnInitializedAsync()
     {
@@ -83,7 +83,7 @@
     {
         var langs = await SettingsService.GetLanguagesAsync();
         languages = langs.Select(l => l.Id).ToList();
-        selectedLang = languages.FirstOrDefault() ?? "en";
+        selectedLang = languages.FirstOrDefault() ?? "en-US";
     }
 
     private async Task LoadPartiesAsync()

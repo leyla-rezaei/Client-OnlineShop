@@ -50,7 +50,7 @@
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
                                    OnClick="@(() => EditLocalization(context))" />
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                                   OnClick="@(() => DeleteLocalization(context.Id))" />
+                                   OnClick="@(() => DeleteLocalization(context))" />
                 </MudTd>
             </RowTemplate>
         </MudTable>
@@ -91,7 +91,9 @@
 </MudPaper>
 
 @code {
-    [Parameter] public Guid PartyId { get; set; }
+    [Parameter] public Guid? PartyId { get; set; }
+    private bool IsEditMode => PartyId != null;
+    [Parameter] public EventCallback<List<PartyLocalizationResponseDto>> OnLocalizationsChanged { get; set; }
 
     private List<PartyLocalizationResponseDto> localizations = new();
     private PartyLocalizationResponseDto? editLoc;
@@ -102,7 +104,8 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadLanguagesAsync();
-        await LoadLocalizationsAsync();
+        if (IsEditMode)
+            await LoadLocalizationsAsync();
     }
 
     private async Task LoadLanguagesAsync()
@@ -124,7 +127,10 @@
 
     private async Task LoadLocalizationsAsync()
     {
-        var party = await PartyService.GetPartyDetailsAsync(PartyId);
+        if (!IsEditMode)
+            return;
+
+        var party = await PartyService.GetPartyDetailsAsync(PartyId!.Value);
         localizations = party?.Localizations?.ToList() ?? new();
         StateHasChanged();
     }
@@ -172,27 +178,79 @@
             return;
         }
 
-        var id = await PartyService.UpsertLocalizationAsync(PartyId, editLoc!);
-        if (id != null)
+        if (IsEditMode)
         {
-            Snackbar.Add("Information saved successfully.", Severity.Success);
-            editLoc = null;
-            await LoadLocalizationsAsync();
+            var command = new UpsertLocalizationCommand
+            {
+                Id = editLoc.Id,
+                LanguageCode = editLoc.LanguageCode,
+                DisplayName = editLoc.DisplayName,
+                LegalName = editLoc.LegalName,
+                FirstName = editLoc.FirstName,
+                LastName = editLoc.LastName
+            };
+
+            var id = await PartyService.UpsertLocalizationAsync(PartyId!.Value, command);
+            if (id != null)
+            {
+                Snackbar.Add("Information saved successfully.", Severity.Success);
+                editLoc = null;
+                await LoadLocalizationsAsync();
+            }
+            else
+            {
+                Snackbar.Add("Error saving information.", Severity.Error);
+            }
         }
         else
         {
-            Snackbar.Add("Error saving information.", Severity.Error);
+            var existing = localizations.FirstOrDefault(l => l.LanguageCode == editLoc.LanguageCode);
+            if (existing != null)
+            {
+                existing.DisplayName = editLoc.DisplayName;
+                existing.LegalName = editLoc.LegalName;
+                existing.FirstName = editLoc.FirstName;
+                existing.LastName = editLoc.LastName;
+            }
+            else
+            {
+                localizations.Add(editLoc);
+            }
+
+            var missingLangs = availableLanguages
+                .Where(l => localizations.All(x => x.LanguageCode != l.Id))
+                .ToList();
+
+            foreach (var lang in missingLangs)
+            {
+                localizations.Add(new PartyLocalizationResponseDto
+                {
+                    Id = Guid.Empty,
+                    LanguageCode = lang.Id,
+                    DisplayName = "",
+                    LegalName = "",
+                    FirstName = "",
+                    LastName = ""
+                });
+            }
+
+            editLoc = null;
+            Snackbar.Add("Localization(s) created locally.", Severity.Success);
+            await OnLocalizationsChanged.InvokeAsync(localizations);
         }
     }
 
-    private async Task DeleteLocalization(Guid id)
+    private async Task DeleteLocalization(PartyLocalizationResponseDto loc)
     {
-        bool? confirm = await DialogService.ShowMessageBox("Delete", "Are you sure you want to delete this localization?",
+        bool? confirm = await DialogService.ShowMessageBox("Delete", $"Delete localization for {loc.LanguageCode}?",
             yesText: "Yes", cancelText: "No");
 
-        if (confirm == true)
+        if (confirm != true)
+            return;
+
+        if (IsEditMode)
         {
-            var success = await PartyService.RemoveLocalizationAsync(PartyId, id);
+            var success = await PartyService.RemoveLocalizationAsync(PartyId!.Value, loc.Id);
             if (success)
             {
                 Snackbar.Add("Deleted successfully.", Severity.Success);
@@ -202,6 +260,12 @@
             {
                 Snackbar.Add("Error deleting item.", Severity.Error);
             }
+        }
+        else
+        {
+            localizations.Remove(loc);
+            Snackbar.Add("Localization removed locally.", Severity.Info);
+            await OnLocalizationsChanged.InvokeAsync(localizations);
         }
     }
 

@@ -1,116 +1,47 @@
-﻿@using OnlineShop.Shared.Modules.Parties.Dto
-@inject HttpClient Http
-@inject ISnackbar Snackbar
-@using MudBlazor
+﻿@using MudBlazor
+@using OnlineShop.Shared.Modules.Parties.Dto
 
-<MudForm @ref="form" Class="pa-4">
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField T="string" Label="City" @bind-Value="_model.City" Required="true" />
+            <MudTextField T="string" Label="Address" @bind-Value="_model.AddressLine" Required="true" />
+            <MudTextField T="string" Label="Postal Code" @bind-Value="_model.PostalCode" />
+        </MudForm>
+    </DialogContent>
 
-    <MudGrid>
-        <MudItem xs="12" sm="6">
-            <MudTextField Label="Country Code" @bind-Value="model.CountryCode" Required="true" />
-        </MudItem>
-        <MudItem xs="12" sm="6">
-            <MudTextField Label="City" @bind-Value="model.City" Required="true" />
-        </MudItem>
-        <MudItem xs="12">
-            <MudTextField Label="Address Line" @bind-Value="model.AddressLine" Required="true" />
-        </MudItem>
-        <MudItem xs="12" sm="6">
-            <MudTextField Label="Postal Code" @bind-Value="model.PostalCode" />
-        </MudItem>
-        <MudItem xs="12" sm="6">
-            <MudCheckBox T="bool" Label="Primary Address" @bind-Checked="model.IsPrimary" />
-        </MudItem>
-    </MudGrid>
-
-    <MudDivider Class="my-3" />
-
-    <MudGrid>
-        <MudItem xs="6">
-            <MudButton Color="Color.Primary" OnClick="SaveAsync" Variant="Variant.Filled">Save</MudButton>
-        </MudItem>
-        <MudItem xs="6">
-            <MudButton Color="Color.Secondary" OnClick="Cancel" Variant="Variant.Outlined">Cancel</MudButton>
-        </MudItem>
-    </MudGrid>
-
-</MudForm>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public Guid PartyId { get; set; }
-    [Parameter] public PartyAddressResponseDto? Address { get; set; }
+    [Parameter] public AddAddressCommand? ExistingModel { get; set; }
 
-    private MudForm? form;
-    private PartyAddressResponseDto model = new();
+    private AddAddressCommand _model = new();
+    private MudForm _form = default!;
+
+    private async Task Save()
+    {
+        await _form.Validate();
+        if (!_form.IsValid)
+            return;
+
+        MudDialog.Close(DialogResult.Ok(_model));
+    }
+    
 
     protected override void OnInitialized()
     {
-        if (Address != null)
-        {
-            model = new PartyAddressResponseDto
+        if (ExistingModel is not null)
+            _model = new AddAddressCommand
             {
-                Id = Address.Id,
-                CountryCode = Address.CountryCode,
-                City = Address.City,
-                AddressLine = Address.AddressLine,
-                PostalCode = Address.PostalCode,
-                IsPrimary = Address.IsPrimary
+                City = ExistingModel.City,
+                AddressLine = ExistingModel.AddressLine,
+                PostalCode = ExistingModel.PostalCode
             };
-        }
-    }
-
-    private async Task SaveAsync()
-    {
-        await form!.Validate();
-        if (!form.IsValid) return;
-
-        try
-        {
-            if (Address == null)
-            {
-                var cmd = new AddAddressCommand
-                {
-                    PartyId = PartyId,
-                    CountryCode = model.CountryCode,
-                    City = model.City,
-                    AddressLine = model.AddressLine,
-                    PostalCode = model.PostalCode,
-                    IsPrimary = model.IsPrimary
-                };
-
-                var response = await Http.PostAsJsonAsync($"api/parties/{PartyId}/addresses", cmd);
-                if (response.IsSuccessStatusCode)
-                    Snackbar.Add("Address added successfully", Severity.Success);
-                else
-                    Snackbar.Add("Failed to add address", Severity.Error);
-            }
-            else
-            {
-                var cmd = new UpdateAddressCommand
-                {
-                    PartyId = PartyId,
-                    AddressId = model.Id,
-                    CountryCode = model.CountryCode,
-                    City = model.City,
-                    AddressLine = model.AddressLine,
-                    PostalCode = model.PostalCode,
-                    IsPrimary = model.IsPrimary
-                };
-
-                var response = await Http.PutAsJsonAsync($"api/parties/{PartyId}/addresses/{model.Id}", cmd);
-                if (response.IsSuccessStatusCode)
-                    Snackbar.Add("Address updated successfully", Severity.Success);
-                else
-                    Snackbar.Add("Failed to update address", Severity.Error);
-            }
-
-            MudDialog.Close(DialogResult.Ok(true));
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
-        }
     }
 
     private void Cancel() => MudDialog.Cancel();

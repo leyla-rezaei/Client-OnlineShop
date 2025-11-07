@@ -1,35 +1,67 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Enums
 @using MudBlazor
+@using OnlineShop.Shared.Services
+
+@inject PartyService PartyService
+@inject ISnackbar Snackbar
 
 <MudGrid>
     @foreach (var role in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
     {
         <MudItem xs="12" sm="6" md="4">
             <MudCheckBox T="bool"
-                         @bind-Checked="roleStates[role]"
-                         @bind-Checked:event="@(async _ => await OnRoleChanged(role))"
+                         Checked="@roleStates[role]"
+                         CheckedChanged="EventCallback.Factory.Create<bool>(this, value => OnRoleToggled(role, value))"
                          Label="@role.ToString()" />
         </MudItem>
     }
 </MudGrid>
 
 @code {
+    [Parameter] public Guid PartyId { get; set; }
+
     [Parameter] public PartyRole Roles { get; set; }
-    [Parameter] public EventCallback<(PartyRole role, bool enable)> OnChange { get; set; }
+
+    [Parameter] public EventCallback<PartyRole> RolesChanged { get; set; }
 
     private Dictionary<PartyRole, bool> roleStates = new();
 
     protected override void OnInitialized()
     {
-        foreach (var r in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
+        foreach (var r in Enum.GetValues<PartyRole>().Cast<PartyRole>().Where(r => r != PartyRole.None))
         {
             roleStates[r] = Roles.HasFlag(r);
         }
     }
 
-    private async Task OnRoleChanged(PartyRole role)
+    private async Task OnRoleToggled(PartyRole role, bool enable)
     {
-        var enable = roleStates[role];
-        await OnChange.InvokeAsync((role, enable));
+        var oldState = roleStates[role];
+        roleStates[role] = enable;
+
+        try
+        {
+            var success = await PartyService.ToggleRoleAsync(PartyId, role, enable);
+            if (!success)
+            {
+                roleStates[role] = oldState;
+                Snackbar.Add($"Failed to update role {role}", Severity.Error);
+                return;
+            }
+
+            if (enable)
+                Roles |= role;
+            else
+                Roles &= ~role;
+
+            await RolesChanged.InvokeAsync(Roles);
+
+            Snackbar.Add($"Role '{role}' updated successfully.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            roleStates[role] = oldState; // rollback
+            Snackbar.Add($"Error updating role {role}: {ex.Message}", Severity.Error);
+        }
     }
 }

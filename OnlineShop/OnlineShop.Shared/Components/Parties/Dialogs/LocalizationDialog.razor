@@ -1,100 +1,50 @@
 ﻿@using MudBlazor
 @using OnlineShop.Shared.Modules.Parties.Dto
-@using OnlineShop.Shared.Modules.Settings.Dto
-@using OnlineShop.Shared.Services
 
-@inject PartyService PartyService
-@inject SettingsService SettingsService
-@inject ISnackbar Snackbar
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField T="string" Label="Language Code" @bind-Value="_model.LanguageCode" Required="true" />
+            <MudTextField T="string" Label="Display Name" @bind-Value="_model.DisplayName" Required="true" />
+        </MudForm>
+    </DialogContent>
 
-<MudForm @ref="form">
-    <MudText Typo="Typo.h6">@Title</MudText>
-
-    <MudSelect T="string" Label="Language" @bind-Value="model.LanguageCode" Disabled="@IsEdit" Required="true">
-        @foreach (var lang in Languages)
-        {
-            <MudSelectItem T="string" Value="@lang.Id">@lang.Name (@lang.Id)</MudSelectItem>
-        }
-    </MudSelect>
-
-    <MudTextField @bind-Value="model.DisplayName" Label="Display Name" Required="true" />
-    <MudTextField @bind-Value="model.LegalName" Label="Legal Name" />
-    <MudTextField @bind-Value="model.FirstName" Label="First Name" />
-    <MudTextField @bind-Value="model.LastName" Label="Last Name" />
-
-    <MudDivider Class="my-3" />
-
-    <MudButton Color="Color.Primary" OnClick="SaveAsync" Class="me-2">Save</MudButton>
-    <MudButton Color="Color.Secondary" OnClick="CancelAsync">Cancel</MudButton>
-</MudForm>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
+
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public string Title { get; set; } = "Localization";
-    [Parameter] public Guid PartyId { get; set; }
-    [Parameter] public PartyLocalizationResponseDto? Localization { get; set; }
+    [Parameter] public UpsertLocalizationCommand? ExistingModel { get; set; }
 
-    private MudForm? form;
-    private PartyLocalizationResponseDto model = new();
-    private bool IsEdit => Localization != null;
-    private List<LanguageResponseDto> Languages = new();
 
-    protected override async Task OnInitializedAsync()
+    private UpsertLocalizationCommand _model = new();
+    private MudForm _form = default!;
+
+    private async Task Save()
     {
-        Languages = (await SettingsService.GetLanguagesAsync()).ToList();
-
-        if (IsEdit)
-        {
-            model = new PartyLocalizationResponseDto
-            {
-                LanguageCode = Localization!.LanguageCode,
-                DisplayName = Localization.DisplayName,
-                LegalName = Localization.LegalName,
-                FirstName = Localization.FirstName,
-                LastName = Localization.LastName
-            };
-        }
-        else
-        {
-            model.LanguageCode = Languages.FirstOrDefault()?.Id ?? "en-US";
-        }
-    }
-
-    private async Task SaveAsync()
-    {
-        await form!.Validate();
-        if (!form.IsValid)
+        await _form.Validate();
+        if (!_form.IsValid)
             return;
 
-        try
-        {
-            await PartyService.UpsertLocalizationAsync(PartyId, model);
-
-            var allLangs = Languages.Select(l => l.Id).ToList();
-
-            var missingLangs = allLangs.Where(l => l != model.LanguageCode).ToList();
-
-            foreach (var lang in missingLangs)
-            {
-                var emptyLoc = new PartyLocalizationResponseDto
-                {
-                    LanguageCode = lang,
-                    DisplayName = "",
-                    LegalName = "",
-                    FirstName = "",
-                    LastName = ""
-                };
-                await PartyService.UpsertLocalizationAsync(PartyId, emptyLoc);
-            }
-
-            Snackbar.Add(IsEdit ? "Localization updated successfully" : "Localization(s) created successfully", Severity.Success);
-            MudDialog.Close(DialogResult.Ok(true));
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Failed to save localization: {ex.Message}", Severity.Error);
-        }
+        MudDialog.Close(DialogResult.Ok(_model));
     }
 
-    private void CancelAsync() => MudDialog.Cancel();
+   
+    protected override void OnInitialized()
+    {
+        if (ExistingModel is not null)
+            _model = new UpsertLocalizationCommand
+            {
+                LanguageCode = ExistingModel.LanguageCode,
+                DisplayName = ExistingModel.DisplayName,
+                FirstName = ExistingModel.FirstName,
+                LastName = ExistingModel.LastName
+            };
+    }
+
+    private void Cancel() => MudDialog.Cancel();
 }

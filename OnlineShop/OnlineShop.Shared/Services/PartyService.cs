@@ -1,146 +1,124 @@
-﻿using System.Net.Http.Json;
-using Microsoft.AspNetCore.Components;
-using OnlineShop.Shared.Modules.Common;
+﻿using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
+using System.Net.Http.Json;
 
 namespace OnlineShop.Shared.Services;
 
 public class PartyService
 {
-    private readonly HttpClient _http;
-    private readonly HttpClientHelper _helperMethodes;
+    private readonly HttpClientHelper _helper;
 
-    public PartyService(HttpClient http, HttpClientHelper helperMethodes)
+    public PartyService(HttpClientHelper helper)
     {
-        _http = http;
-        _helperMethodes = helperMethodes;
+        _helper = helper;
     }
 
-    // Search Parties
-
+   
+    //Search
     public async Task<PagedResult<PartyListItemDto>> SearchPartiesAsync(
         int page = 1, int pageSize = 20, string? term = null,
         PartyType? type = null, PartyRole? anyRole = null,
-        bool? isActive = null, string lang = "en")
+        bool? isActive = null, string lang = "en-US", CancellationToken ct = default)
     {
-        var filters = new Dictionary<string, string> {
-            { "lang", "en-US" }
+        var query = new Dictionary<string, string>
+        {
+            ["page"] = page.ToString(),
+            ["pageSize"] = pageSize.ToString(),
+            ["lang"] = lang
         };
 
-        if (term is not null) filters.Add("term", term);
-        //if (type is not  null) filters.Add("type", $"{}");
+        if (!string.IsNullOrWhiteSpace(term)) query["term"] = term;
+        if (type.HasValue) query["type"] = type.Value.ToString();
+        if (anyRole.HasValue) query["anyRole"] = anyRole.Value.ToString();
+        if (isActive.HasValue) query["isActive"] = isActive.Value.ToString();
 
-        var result = await _helperMethodes.GetList<PartyListItemDto>($"parties/search", 1, 10);
-        return result;
+        return await _helper.GetList<PartyListItemDto>("parties/search", page, pageSize, query, ct);
     }
 
-    //public async Task<(IEnumerable<PartyListItemDto> Items, int Total)> SearchPartiesAsync(
-    //    int page = 1, int pageSize = 20, string? term = null,
-    //    PartyType? type = null, PartyRole? anyRole = null,
-    //    bool? isActive = null, string lang = "en")
-    //{
-    //    var query = $"api/parties/search?page={page}&pageSize={pageSize}&lang={lang}";
-    //    if (!string.IsNullOrWhiteSpace(term)) query += $"&term={term}";
-    //    if (type.HasValue) query += $"&type={type}";
-    //    if (anyRole.HasValue) query += $"&anyRole={anyRole}";
-    //    if (isActive.HasValue) query += $"&isActive={isActive}";
-
-    //    var result = await _http.GetFromJsonAsync<PagedResult<PartyListItemDto>>(query);
-    //    return (result?.Items ?? Enumerable.Empty<PartyListItemDto>(), result?.Total ?? 0);
-    //}
-
-    // Get Party Details
-    public async Task<PartyDetailResponseDto?> GetPartyDetailsAsync(Guid partyId)
-        //=> await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
-        {
-        return await _helperMethodes.GetSingle<PartyDetailResponseDto>($"parties/{partyId}");
-    }
-
-    // Create Party
-    public async Task<Guid?> CreatePartyAsync(CreatePartyCommand command)
+    //Details
+    public async Task<PartyDetailResponseDto?> GetPartyDetailsAsync(Guid partyId, CancellationToken ct = default)
     {
-        var response = await _http.PostAsJsonAsync("api/parties", command);
-        if (!response.IsSuccessStatusCode) return null;
-        return await response.Content.ReadFromJsonAsync<Guid>();
+        return await _helper.GetSingle<PartyDetailResponseDto>($"parties/{partyId}", null, ct);
     }
 
-    // Update Party
-    public async Task<bool> UpdatePartyAsync(Guid partyId, UpdatePartyCommand command)
+    //Create
+    public async Task<Guid?> CreatePartyAsync(CreatePartyCommand command, CancellationToken ct = default)
     {
-        var response = await _http.PutAsJsonAsync($"api/parties/{partyId}", command);
-        return response.IsSuccessStatusCode;
+        return await _helper.Post<Guid>("parties", command, ct);
     }
 
-    // Archive Party
-    public async Task<bool> ArchivePartyAsync(Guid partyId)
+    //Update
+    public async Task<bool> UpdatePartyAsync(Guid partyId, UpdatePartyCommand command, CancellationToken ct = default)
     {
-        var response = await _http.PostAsync($"api/parties/{partyId}/archive", null);
-        return response.IsSuccessStatusCode;
+        command.PartyId = partyId;
+        return await _helper.Put($"parties/{partyId}", command, ct);
     }
 
-    // Toggle Role
-    public async Task<bool> ToggleRoleAsync(Guid partyId, PartyRole role, bool enable)
+    //Archive
+    public async Task<bool> ArchivePartyAsync(Guid partyId, CancellationToken ct = default)
     {
-        var response = await _http.PostAsync(
-            $"api/parties/{partyId}/roles/{role}/toggle?enable={enable}", null);
-        return response.IsSuccessStatusCode;
+        return await _helper.Post($"parties/{partyId}/archive", null, ct);
     }
 
-    // Addresses
-    public async Task<Guid?> AddAddressAsync(Guid partyId, PartyAddressResponseDto address)
+    //Toggle Role
+    public async Task<bool> ToggleRoleAsync(Guid partyId, PartyRole role, bool enable, CancellationToken ct = default)
     {
-        var response = await _http.PostAsJsonAsync($"api/parties/{partyId}/addresses", address);
-        if (!response.IsSuccessStatusCode) return null;
-        return await response.Content.ReadFromJsonAsync<Guid>();
+        var url = $"api/parties/{partyId}/roles/{role}/toggle?enable={enable}";
+        return await _helper.Post(url, null, ct);
     }
 
-    public async Task<bool> UpdateAddressAsync(Guid partyId, Guid addressId, PartyAddressResponseDto address)
+    //Add new address
+    public async Task<Guid?> AddAddressAsync(Guid partyId, AddAddressCommand command, CancellationToken ct = default)
     {
-        var response = await _http.PutAsJsonAsync($"api/parties/{partyId}/addresses/{addressId}", address);
-        return response.IsSuccessStatusCode;
+        command.PartyId = partyId;
+        return await _helper.Post<Guid>($"parties/{partyId}/addresses", command, ct);
     }
 
-    public async Task<bool> SetPrimaryAddressAsync(Guid partyId, Guid addressId)
+    //Update existing address
+    public async Task<bool> UpdateAddressAsync(Guid partyId, Guid addressId, UpdateAddressCommand command, CancellationToken ct = default)
     {
-        var response = await _http.PostAsync($"api/parties/{partyId}/addresses/{addressId}/primary", null);
-        return response.IsSuccessStatusCode;
+        command.PartyId = partyId;
+        command.AddressId = addressId;
+        return await _helper.Put($"parties/{partyId}/addresses/{addressId}", command, ct);
     }
 
-    public async Task<bool> RemoveAddressAsync(Guid partyId, Guid addressId)
+    //Set address as primary
+    public async Task<bool> SetPrimaryAddressAsync(Guid partyId, Guid addressId, CancellationToken ct = default)
     {
-        var response = await _http.DeleteAsync($"api/parties/{partyId}/addresses/{addressId}");
-        return response.IsSuccessStatusCode;
+        return await _helper.Post($"parties/{partyId}/addresses/{addressId}/primary", null, ct);
     }
 
-    public async Task<List<PartyAddressResponseDto>> GetAddressesAsync(Guid partyId)
+    //Remove address
+    public async Task<bool> RemoveAddressAsync(Guid partyId, Guid addressId, CancellationToken ct = default)
     {
-
-        var party = await _http.GetFromJsonAsync<PartyDetailResponseDto>($"api/parties/{partyId}");
-        return party?.Addresses?.ToList() ?? new List<PartyAddressResponseDto>();
+        return await _helper.Delete($"parties/{partyId}/addresses/{addressId}", ct);
     }
 
-
-    // Localizations
-    public async Task<Guid?> UpsertLocalizationAsync(Guid partyId, PartyLocalizationResponseDto loc)
+    //Get list of addresses (wrapper around GetPartyDetailsAsync)
+    public async Task<List<PartyAddressResponseDto>> GetAddressesAsync(Guid partyId, CancellationToken ct = default)
     {
-        var response = await _http.PostAsJsonAsync($"api/parties/{partyId}/upsert-localizations", loc);
-        if (!response.IsSuccessStatusCode) return null;
-        return await response.Content.ReadFromJsonAsync<Guid>();
+        var details = await GetPartyDetailsAsync(partyId, ct);
+        return details?.Addresses?.ToList() ?? new List<PartyAddressResponseDto>();
     }
 
-    public async Task<bool> RemoveLocalizationAsync(Guid partyId, Guid locId)
+    //Upsert (insert or update)
+    public async Task<Guid?> UpsertLocalizationAsync(Guid partyId, UpsertLocalizationCommand command, CancellationToken ct = default)
     {
-        var response = await _http.DeleteAsync($"api/parties/{partyId}/localizations/{locId}");
-        return response.IsSuccessStatusCode;
+        command.PartyId = partyId;
+        return await _helper.Post<Guid>($"parties/{partyId}/upsert-localizations", command, ct);
     }
 
-    public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang)
+    //Delete localization
+    public async Task<bool> RemoveLocalizationAsync(Guid partyId, Guid localizationId, CancellationToken ct = default)
     {
-        return await _http.GetFromJsonAsync<PartyLocalizationResponseDto>($"api/parties/{partyId}/localizations?lang={lang}");
-
+        return await _helper.Delete($"parties/{partyId}/localizations/{localizationId}", ct);
     }
 
-
-
+    //Get localization
+    public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang, CancellationToken ct = default)
+    {
+        var query = new Dictionary<string, string> { ["lang"] = lang };
+        return await _helper.GetSingle<PartyLocalizationResponseDto>($" parties/{partyId}/localizations", query, ct);
+    }
 }

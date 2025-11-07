@@ -1,43 +1,109 @@
 ﻿@page "/parties"
 @using MudBlazor
-@using OnlineShop.Shared.Components
-@using OnlineShop.Shared.Components.Parties
-@using OnlineShop.Shared.Modules.Common
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Services
 
 <MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
 
-<div class="no-uppercase">
+<div class="mb-2">
     <MudButton Color="Color.Primary" OnClick="@AddParty">Add Party</MudButton>
 </div>
 
-<MudTable @ref="table" ServerData="LoadParties" Dense Hover="true" Striped="true" Bordered="true"
-          RowsPerPage="10" Class="mt-4">
+<MudTable Items="parties" Dense Hover="true" Striped="true" Bordered="true" Class="mt-2">
     <HeaderContent>
         <MudTh>Type</MudTh>
         <MudTh>Display / Legal Name</MudTh>
         <MudTh>Active</MudTh>
         <MudTh>Actions</MudTh>
     </HeaderContent>
+
     <RowTemplate>
         <MudTd>@context.Type</MudTd>
-        <MudTd>@(context.DisplayName ?? context.LegalName)</MudTd>
+        <MudTd>
+            @(
+                        !string.IsNullOrWhiteSpace(context.DisplayName) ? context.DisplayName :
+                        !string.IsNullOrWhiteSpace(context.LegalName) ? context.LegalName :
+                        $"{context.FirstName} {context.LastName}".Trim()
+                        )
+        </MudTd>
         <MudTd>
             <MudChip T="string" Color="@(context.IsActive? Color.Success: Color.Error)">
                 @(context.IsActive ? "Active" : "Inactive")
             </MudChip>
         </MudTd>
         <MudTd>
-            <MudButton Color="Color.Primary" Size="Size.Small" Variant="Variant.Text"
-                       OnClick="@(() => EditParty(context.Id))">
-                Edit
-            </MudButton>
-            <MudButton Color="Color.Error" Size="Size.Small" Variant="Variant.Text"
-                       OnClick="@(() => ArchiveParty(context.Id))">
-                Archive
-            </MudButton>
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                           OnClick="@(() => EditParty(context.Id))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                           OnClick="@(() => ArchiveParty(context.Id))" />
         </MudTd>
     </RowTemplate>
 </MudTable>
 
+@code {
+    [Inject] private PartyService PartyService { get; set; }
+    [Inject] private ISnackbar Snackbar { get; set; }
+    [Inject] private IDialogService DialogService { get; set; }
+
+    private List<PartyListItemDto> parties = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPartiesAsync();
+    }
+
+    private async Task LoadPartiesAsync()
+    {
+        try
+        {
+            var result = await PartyService.SearchPartiesAsync(); // lang پیش‌فرض en-US
+            parties = result.Items.ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load parties: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task AddParty()
+    {
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
+        var dialog = await DialogService.ShowAsync<PartyForm>("Add Party", options);
+        var result = await dialog.Result;
+        if (!result.Canceled)
+            await LoadPartiesAsync();
+    }
+
+    private async Task EditParty(Guid id)
+    {
+        var parameters = new DialogParameters { { "PartyId", id } };
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
+        var dialog = await DialogService.ShowAsync<PartyForm>("Edit Party", parameters, options);
+        var result = await dialog.Result;
+        if (!result.Canceled)
+            await LoadPartiesAsync();
+    }
+
+    private async Task ArchiveParty(Guid id)
+    {
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Confirm Archive",
+            "Are you sure you want to archive this party?",
+            yesText: "Archive",
+            cancelText: "Cancel"
+        );
+
+        if (confirm != true) return;
+
+        var success = await PartyService.ArchivePartyAsync(id);
+        if (success)
+        {
+            Snackbar.Add("Party archived successfully", Severity.Success);
+            await LoadPartiesAsync();
+        }
+        else
+        {
+            Snackbar.Add("Failed to archive party", Severity.Error);
+        }
+    }
+}

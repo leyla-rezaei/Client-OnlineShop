@@ -75,7 +75,7 @@
     private bool IsActive => Party?.IsActive ?? false;
 
     private string DisplayName =>
-        Party?.Localizations?.FirstOrDefault(l => l.LanguageCode == "en")?.DisplayName
+        Party?.Localizations?.FirstOrDefault(l => l.LanguageCode == "en-US")?.DisplayName
         ?? Party?.Localizations?.FirstOrDefault()?.DisplayName
         ?? "(Unnamed)";
 

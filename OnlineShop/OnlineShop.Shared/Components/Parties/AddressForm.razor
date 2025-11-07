@@ -5,7 +5,6 @@
 @using MudBlazor
 @inject IDialogService DialogService
 
-
 <MudPaper Class="pa-4">
     <MudStack Spacing="2">
         <MudText Typo="Typo.h6">‌Addresses</MudText>
@@ -91,7 +90,7 @@
 
     private async Task LoadAddressesAsync()
     {
-        addresses = await PartyService.GetAddressesAsync(PartyId);
+        addresses = (await PartyService.GetAddressesAsync(PartyId)).ToList();
     }
 
     private void StartAdd()
@@ -124,12 +123,29 @@
         bool success;
         if (editAddress!.Id == Guid.Empty)
         {
-            var id = await PartyService.AddAddressAsync(PartyId, editAddress);
+            var cmd = new AddAddressCommand
+            {
+                CountryCode = editAddress.CountryCode,
+                City = editAddress.City,
+                AddressLine = editAddress.AddressLine,
+                PostalCode = editAddress.PostalCode,
+                IsPrimary = editAddress.IsPrimary
+            };
+            var id = await PartyService.AddAddressAsync(PartyId, cmd);
             success = id != null;
         }
         else
         {
-            success = await PartyService.UpdateAddressAsync(PartyId, editAddress.Id, editAddress);
+          
+            var cmd = new UpdateAddressCommand
+            {
+                CountryCode = editAddress.CountryCode,
+                City = editAddress.City,
+                AddressLine = editAddress.AddressLine,
+                PostalCode = editAddress.PostalCode,
+                IsPrimary = editAddress.IsPrimary
+            };
+            success = await PartyService.UpdateAddressAsync(PartyId, editAddress.Id, cmd);
         }
 
         if (success)
