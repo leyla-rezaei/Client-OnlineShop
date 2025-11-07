@@ -1,13 +1,15 @@
 ﻿@using MudBlazor
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Modules.Parties.Enums
+@using OnlineShop.Shared.Services
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject PartyService PartyService
+@inject SettingsService SettingsService
 
 <MudPaper Class="p-6 rounded-2xl shadow-lg bg-surface">
     <MudTabs Rounded="true" KeepPanelsAlive="true">
-
-        <!--  General Information  -->
+        <!-- General Information  -->
         <MudTabPanel Text="General Information">
             <MudCard Class="p-4 rounded-xl shadow-sm">
                 <MudCardContent>
@@ -24,7 +26,6 @@
                         <MudTextField T="string" Label="Mobile" @bind-Value="model.Mobile" />
                         <MudTextField T="string" Label="National ID" @bind-Value="model.NationalId" />
                         <MudDatePicker Label="Birth Date" @bind-Date="model.BirthDate" />
-
                         <RolesToggle PartyId="@PartyId.GetValueOrDefault()" Roles="@model.Roles" />
 
                         <PartyStatusToggle IsActive="@model.IsActive"
@@ -36,90 +37,76 @@
 
         <!--  Localizations  -->
         <MudTabPanel Text="Localizations">
-            <MudCard Class="p-4 rounded-xl shadow-sm">
-                <MudCardHeader>
-                    <MudText Typo="Typo.h6">Localization List</MudText>
-                    <MudSpacer />
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Add"
-                               OnClick="AddLocalization">Add</MudButton>
-                </MudCardHeader>
-
-                <MudTable Items="model.Localizations" Hover="true" Dense="true">
-                    <HeaderContent>
-                        <MudTh>Language</MudTh>
-                        <MudTh>Display Name</MudTh>
-                        <MudTh>First Name</MudTh>
-                        <MudTh>Last Name</MudTh>
-                        <MudTh></MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd>@context.LanguageCode</MudTd>
-                        <MudTd>@context.DisplayName</MudTd>
-                        <MudTd>@context.FirstName</MudTd>
-                        <MudTd>@context.LastName</MudTd>
-                        <MudTd>
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
-                                           OnClick="@(() => EditLocalization(context))" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                                           OnClick="@(() => ConfirmDeleteLocalization(context))" />
-                        </MudTd>
-                    </RowTemplate>
-                </MudTable>
-            </MudCard>
+            <LocalizationForm PartyId="@PartyId.GetValueOrDefault()"
+                              OnLocalizationsChanged="OnLocalizationsChanged" />
         </MudTabPanel>
 
-        <!-- Addresses  -->
+        <!--  Addresses  -->
         <MudTabPanel Text="Addresses">
-            <MudCard Class="p-4 rounded-xl shadow-sm">
-                <MudCardHeader>
-                    <MudText Typo="Typo.h6">Address List</MudText>
-                    <MudSpacer />
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Add"
-                               OnClick="AddAddress">Add</MudButton>
-                </MudCardHeader>
-
-                <MudTable Items="model.Addresses" Hover="true" Dense="true">
-                    <HeaderContent>
-                        <MudTh>City</MudTh>
-                        <MudTh>Address</MudTh>
-                        <MudTh>Postal Code</MudTh>
-                        <MudTh></MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd>@context.City</MudTd>
-                        <MudTd>@context.AddressLine</MudTd>
-                        <MudTd>@context.PostalCode</MudTd>
-                        <MudTd>
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
-                                           OnClick="@(() => EditAddress(context))" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                                           OnClick="@(() => ConfirmDeleteAddress(context))" />
-                        </MudTd>
-                    </RowTemplate>
-                </MudTable>
-            </MudCard>
+            <AddressForm PartyId="@PartyId.GetValueOrDefault()" />
         </MudTabPanel>
     </MudTabs>
+
+    <MudStack Row="true" Spacing="2" Class="mt-3">
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Save</MudButton>
+        <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
+    </MudStack>
 </MudPaper>
 
 @code {
     [Parameter] public Guid? PartyId { get; set; }
-    [Parameter] public CreatePartyCommand? ExistingModel { get; set; }
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private CreatePartyCommand model = new();
+    private List<string> languages = new();
 
     protected override async Task OnInitializedAsync()
     {
-        if (ExistingModel is not null)
+        // Load languages from server
+        var langs = await SettingsService.GetLanguagesAsync();
+        languages = langs.Select(l => l.Id).ToList();
+
+        if (PartyId.HasValue)
         {
-            // Edit mode
-            model = ExistingModel;
+            // Edit mode: Load full party details from server
+            var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
+            if (party != null)
+            {
+                model = new CreatePartyCommand
+                {
+                    Type = party.Type,
+                    Roles = party.Roles,
+                  
+                    Email = party.Email,
+                    Phone = party.Phone,
+                    Mobile = party.Mobile,
+                    NationalId = party.NationalId,
+                    BirthDate = party.BirthDate,
+                    IsActive = party.IsActive,
+                    Localizations = party.Localizations?
+                        .Select(l => new UpsertLocalizationCommand
+                        {
+                            LanguageCode = l.LanguageCode,
+                          DisplayName= l.DisplayName,
+                           FirstName= l.FirstName,
+                            LastName = l.LastName,
+                             LegalName=l.LegalName
+                        }).ToList() ?? new(),
+                    Addresses = party.Addresses?
+                        .Select(a => new AddAddressCommand
+                        {
+                            City = a.City,
+                            AddressLine = a.AddressLine,
+                            PostalCode = a.PostalCode,
+                             CountryCode = a.CountryCode,
+                            IsPrimary = a.IsPrimary
+                        }).ToList() ?? new()
+                };
+            }
         }
         else
         {
-            // Create mode
+            // Add mode
             model = new CreatePartyCommand
             {
                 IsActive = true,
@@ -127,96 +114,71 @@
                 Addresses = new()
             };
         }
-
-        await Task.CompletedTask;
+    }
+    private void OnLocalizationsChanged(List<PartyLocalizationResponseDto> locs)
+    {
+        model.Localizations = locs.Select(l => new UpsertLocalizationCommand
+        {
+            Id = l.Id,
+            LanguageCode = l.LanguageCode,
+            DisplayName = l.DisplayName,
+            LegalName = l.LegalName,
+            FirstName = l.FirstName,
+            LastName = l.LastName
+        }).ToList();
     }
 
-    //Localizations 
-    private async Task AddLocalization()
+    private async Task SaveAsync()
     {
-        var dialog = await DialogService.ShowAsync<LocalizationDialog>("Add Localization");
-        var result = await dialog.Result;
-
-        if (!result.Canceled && result.Data is UpsertLocalizationCommand loc)
+        try
         {
-            model.Localizations.Add(loc);
-            Snackbar.Add("Localization added successfully.", Severity.Success);
+            if (PartyId.HasValue)
+            {
+                var updateModel = new UpdatePartyCommand
+                {
+                  
+                    Roles = model.Roles,
+                    Email = model.Email,
+                    Phone = model.Phone,
+                    Mobile = model.Mobile,
+                    NationalId = model.NationalId,
+                    BirthDate = model.BirthDate,
+                    IsActive = model.IsActive,
+                    Localizations = model.Localizations,
+                    Addresses = model.Addresses
+                };
+
+                var success = await PartyService.UpdatePartyAsync(PartyId.Value, updateModel);
+                if (success)
+                {
+                    Snackbar.Add("Party updated successfully.", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbar.Add("Error updating party.", Severity.Error);
+                }
+            }
+            else
+            {
+                // Create
+                var newId = await PartyService.CreatePartyAsync(model);
+                if (newId != null)
+                {
+                    Snackbar.Add("Party created successfully.", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbar.Add("Error creating party.", Severity.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error saving party: {ex.Message}", Severity.Error);
         }
     }
 
-    private async Task EditLocalization(UpsertLocalizationCommand item)
-    {
-        var parameters = new DialogParameters { ["ExistingModel"] = item };
-        var dialog = await DialogService.ShowAsync<LocalizationDialog>("Edit Localization", parameters);
-        var result = await dialog.Result;
-
-        if (!result.Canceled && result.Data is UpsertLocalizationCommand updated)
-        {
-            var index = model.Localizations.IndexOf(item);
-            if (index >= 0)
-                model.Localizations[index] = updated;
-
-            Snackbar.Add("Localization updated.", Severity.Info);
-        }
-    }
-
-    private async Task ConfirmDeleteLocalization(UpsertLocalizationCommand item)
-    {
-        bool? confirm = await DialogService.ShowMessageBox(
-            "Confirm Deletion",
-            $"Are you sure you want to delete '{item.DisplayName}'?",
-            yesText: "Yes", cancelText: "Cancel");
-
-        if (confirm == true)
-        {
-            model.Localizations.Remove(item);
-            Snackbar.Add("Localization deleted.", Severity.Warning);
-            StateHasChanged();
-        }
-    }
-
-    //Addresses 
-    private async Task AddAddress()
-    {
-        var dialog = await DialogService.ShowAsync<AddressDialog>("Add Address");
-        var result = await dialog.Result;
-
-        if (!result.Canceled && result.Data is AddAddressCommand addr)
-        {
-            model.Addresses ??= new();
-            model.Addresses.Add(addr);
-            Snackbar.Add("Address added successfully.", Severity.Success);
-        }
-    }
-
-    private async Task EditAddress(AddAddressCommand item)
-    {
-        var parameters = new DialogParameters { ["ExistingModel"] = item };
-        var dialog = await DialogService.ShowAsync<AddressDialog>("Edit Address", parameters);
-        var result = await dialog.Result;
-
-        if (!result.Canceled && result.Data is AddAddressCommand updated)
-        {
-            var index = model.Addresses.IndexOf(item);
-            if (index >= 0)
-                model.Addresses[index] = updated;
-
-            Snackbar.Add("Address updated.", Severity.Info);
-        }
-    }
-
-    private async Task ConfirmDeleteAddress(AddAddressCommand item)
-    {
-        bool? confirm = await DialogService.ShowMessageBox(
-            "Confirm Deletion",
-            $"Are you sure you want to delete address '{item.City}'?",
-            yesText: "Yes", cancelText: "Cancel");
-
-        if (confirm == true)
-        {
-            model.Addresses?.Remove(item);
-            Snackbar.Add("Address deleted.", Severity.Warning);
-            StateHasChanged();
-        }
-    }
+    private void Cancel() => MudDialog.Cancel();
 }

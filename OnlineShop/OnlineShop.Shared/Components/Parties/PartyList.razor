@@ -122,4 +122,25 @@
         var result = await dialog.Result;
         if (!result.Canceled) await LoadPartiesAsync();
     }
+
+    private async Task DeleteParty(Guid partyId)
+    {
+        bool? confirm = await DialogService.ShowMessageBox("Delete Party",
+            "Are you sure you want to archive this party?",
+            yesText: "Yes", cancelText: "No");
+
+        if (confirm == true)
+        {
+            var success = await PartyService.ArchivePartyAsync(partyId);
+            if (success)
+            {
+                Snackbar.Add("Party archived successfully.", Severity.Success);
+                await LoadPartiesAsync(); 
+            }
+            else
+            {
+                Snackbar.Add("Error archiving party.", Severity.Error);
+            }
+        }
+    }
 }
