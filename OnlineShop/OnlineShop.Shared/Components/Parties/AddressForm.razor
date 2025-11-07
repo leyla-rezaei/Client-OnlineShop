@@ -7,69 +7,36 @@
 
 <MudPaper Class="pa-4">
     <MudStack Spacing="2">
-        <MudText Typo="Typo.h6">‌Addresses</MudText>
-
-        <MudTable Items="@addresses" Hover="true" Striped="true" Dense="true">
+        <MudTable Items="@Addresses" Dense="true" Hover="true" Striped="true" Class="mt-2">
             <HeaderContent>
-                <MudTh>Country</MudTh>
                 <MudTh>City</MudTh>
-                <MudTh>Address Line</MudTh>
+                <MudTh>Address</MudTh>
                 <MudTh>Postal Code</MudTh>
-                <MudTh>Primary</MudTh>
                 <MudTh>Actions</MudTh>
             </HeaderContent>
-
             <RowTemplate>
-                <MudTd>@context.CountryCode</MudTd>
                 <MudTd>@context.City</MudTd>
                 <MudTd>@context.AddressLine</MudTd>
                 <MudTd>@context.PostalCode</MudTd>
                 <MudTd>
-                    <MudChip T="bool" Color="@(context.IsPrimary? Color.Success: Color.Default)">
-                        @(context.IsPrimary ? "Yes" : "NO")
-                    </MudChip>
-                </MudTd>
-                <MudTd>
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => StartEdit(context))" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteAddress(context.Id))" />
-                    @if (!context.IsPrimary)
-                    {
-                        <MudIconButton Icon="@Icons.Material.Filled.Star" Color="Color.Secondary" OnClick="@(() => SetPrimary(context.Id))" />
-                    }
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => EditAddress(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteAddress(context))" />
                 </MudTd>
             </RowTemplate>
         </MudTable>
 
-        <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled"
-                   OnClick="@(() => StartAdd())">
-            Add new address
-        </MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled" OnClick="@StartAdd" Class="mt-3">Add Address</MudButton>
 
-        @if (editAddress != null)
+        @if (editAddr != null)
         {
-            <MudPaper Class="pa-4 mt-3" Elevation="1">
-                <MudText Typo="Typo.subtitle1">@((editAddress.Id == Guid.Empty) ? "Add new address" : "Edit address")</MudText>
-
-                <MudGrid Class="mt-2">
-                    <MudItem xs="12" sm="6">
-                        <MudTextField Label="Country" @bind-Value="editAddress.CountryCode" Required="true" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField Label="City" @bind-Value="editAddress.City" Required="true" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField Label="Address" @bind-Value="editAddress.AddressLine" Required="true" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField Label="PostalCode" @bind-Value="editAddress.PostalCode" />
-                    </MudItem>
-                    <MudItem xs="12">
-                        <MudCheckBox T="bool" Label="Primary address" @bind-Checked="editAddress.IsPrimary" />
-                    </MudItem>
+            <MudPaper Class="pa-4 mt-3" Elevation="2">
+                <MudGrid>
+                    <MudItem xs="12" sm="4"><MudTextField Label="City" @bind-Value="editAddr.City" Required="true" /></MudItem>
+                    <MudItem xs="12" sm="4"><MudTextField Label="Address" @bind-Value="editAddr.AddressLine" Required="true" /></MudItem>
+                    <MudItem xs="12" sm="4"><MudTextField Label="Postal Code" @bind-Value="editAddr.PostalCode" /></MudItem>
                 </MudGrid>
-
                 <MudStack Row="true" Spacing="2" Class="mt-3">
-                    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@SaveAsync">Save</MudButton>
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@SaveAddress">Save</MudButton>
                     <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@CancelEdit">Cancel</MudButton>
                 </MudStack>
             </MudPaper>
@@ -78,113 +45,40 @@
 </MudPaper>
 
 @code {
-    [Parameter] public Guid PartyId { get; set; }
+    [Parameter] public Guid? PartyId { get; set; }
+    [Parameter] public List<AddAddressCommand> Addresses { get; set; } = new();
+    [Parameter] public EventCallback<List<AddAddressCommand>> OnAddressesChanged { get; set; }
 
-    private List<PartyAddressResponseDto> addresses = new();
-    private PartyAddressResponseDto? editAddress;
+    private AddAddressCommand? editAddr;
 
-    protected override async Task OnInitializedAsync()
+    private void StartAdd() => editAddr = new AddAddressCommand();
+
+    private void EditAddress(AddAddressCommand addr) => editAddr = new AddAddressCommand
     {
-        await LoadAddressesAsync();
+        Id = addr.Id,
+        City = addr.City,
+        AddressLine = addr.AddressLine,
+        PostalCode = addr.PostalCode,
+        CountryCode = addr.CountryCode,
+        IsPrimary = addr.IsPrimary
+    };
+
+    private async Task SaveAddress()
+    {
+        if (editAddr == null) return;
+        var existing = Addresses.FirstOrDefault(a => a.Id == editAddr.Id);
+        if (existing != null) Addresses.Remove(existing);
+
+        Addresses.Add(editAddr);
+        editAddr = null;
+        await OnAddressesChanged.InvokeAsync(Addresses);
     }
 
-    private async Task LoadAddressesAsync()
+    private void DeleteAddress(AddAddressCommand addr)
     {
-        addresses = (await PartyService.GetAddressesAsync(PartyId)).ToList();
+        Addresses.Remove(addr);
+        OnAddressesChanged.InvokeAsync(Addresses);
     }
 
-    private void StartAdd()
-    {
-        editAddress = new PartyAddressResponseDto();
-    }
-
-    private void StartEdit(PartyAddressResponseDto address)
-    {
-        editAddress = new PartyAddressResponseDto
-        {
-            Id = address.Id,
-            CountryCode = address.CountryCode,
-            City = address.City,
-            AddressLine = address.AddressLine,
-            PostalCode = address.PostalCode,
-            IsPrimary = address.IsPrimary
-        };
-    }
-
-    private async Task SaveAsync()
-    {
-        if (string.IsNullOrWhiteSpace(editAddress?.CountryCode) ||
-            string.IsNullOrWhiteSpace(editAddress.City))
-        {
-            Snackbar.Add("Country and city information is required.", Severity.Warning);
-            return;
-        }
-
-        bool success;
-        if (editAddress!.Id == Guid.Empty)
-        {
-            var cmd = new AddAddressCommand
-            {
-                CountryCode = editAddress.CountryCode,
-                City = editAddress.City,
-                AddressLine = editAddress.AddressLine,
-                PostalCode = editAddress.PostalCode,
-                IsPrimary = editAddress.IsPrimary
-            };
-            var id = await PartyService.AddAddressAsync(PartyId, cmd);
-            success = id != null;
-        }
-        else
-        {
-          
-            var cmd = new UpdateAddressCommand
-            {
-                CountryCode = editAddress.CountryCode,
-                City = editAddress.City,
-                AddressLine = editAddress.AddressLine,
-                PostalCode = editAddress.PostalCode,
-                IsPrimary = editAddress.IsPrimary
-            };
-            success = await PartyService.UpdateAddressAsync(PartyId, editAddress.Id, cmd);
-        }
-
-        if (success)
-        {
-            Snackbar.Add("Address successfully saved.", Severity.Success);
-            editAddress = null;
-            await LoadAddressesAsync();
-        }
-        else
-        {
-            Snackbar.Add("Error saving address.", Severity.Error);
-        }
-    }
-
-    private async Task DeleteAddress(Guid id)
-    {
-        bool? confirm = await DialogService.ShowMessageBox("Delete address", "Are you sure you want to delete the address?",
-            yesText: "Yes", cancelText: "No");
-
-        if (confirm == true)
-        {
-            var result = await PartyService.RemoveAddressAsync(PartyId, id);
-            if (result)
-            {
-                Snackbar.Add("Delete address", Severity.Success);
-                await LoadAddressesAsync();
-            }
-        }
-    }
-
-    private async Task SetPrimary(Guid id)
-    {
-        var result = await PartyService.SetPrimaryAddressAsync(PartyId, id);
-        if (result)
-        {
-            Snackbar.Add("The Primary address has changed.", Severity.Success);
-            await LoadAddressesAsync();
-        }
-    }
-
-    private void CancelEdit() => editAddress = null;
+    private void CancelEdit() => editAddr = null;
 }

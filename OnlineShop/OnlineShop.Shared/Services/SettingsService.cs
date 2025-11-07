@@ -14,16 +14,22 @@ namespace OnlineShop.Shared.Services
         }
 
         public async Task<IEnumerable<LanguageResponseDto>> GetLanguagesAsync(
-            bool isRtl = false, bool onlyActive = true, CancellationToken ct = default)
+    bool isRtl = false, bool onlyActive = true, CancellationToken ct = default)
         {
-            var url = $"api/settings/languages?isRtl={isRtl}&onlyActive={onlyActive}";
+            var url = $"settings/languages?isRtl={isRtl}&onlyActive={onlyActive}";
             var response = await _http.GetAsync(url, ct);
 
             if (!response.IsSuccessStatusCode)
                 return Enumerable.Empty<LanguageResponseDto>();
 
-            return await response.Content.ReadFromJsonAsync<IEnumerable<LanguageResponseDto>>(cancellationToken: ct)
+            var options = new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+
+            return await response.Content.ReadFromJsonAsync<IEnumerable<LanguageResponseDto>>(options, ct)
                    ?? Enumerable.Empty<LanguageResponseDto>();
         }
+
     }
 }
