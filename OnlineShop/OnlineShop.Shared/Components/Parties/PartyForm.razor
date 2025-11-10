@@ -26,10 +26,23 @@
                         <MudTextField T="string" Label="Mobile" @bind-Value="model.Mobile" />
                         <MudTextField T="string" Label="National ID" @bind-Value="model.NationalId" />
                         <MudDatePicker Label="Birth Date" @bind-Date="model.BirthDate" />
-                        <RolesToggle PartyId="@PartyId.GetValueOrDefault()" Roles="@model.Roles" />
 
-                        <PartyStatusToggle IsActive="@model.IsActive"
-                                           OnToggle="(value) => model.IsActive = value" />
+                        @foreach (var role in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
+                        {
+                            <MudItem xs="12" sm="6" md="4">
+                                <MudCheckBox Color="Color.Primary"
+                                             Label="@role.ToString()"
+                                             Value="@model.Roles.HasFlag(role)"
+                                             ValueChanged="@(async (bool isChecked) => await OnRoleChanged(role, isChecked))" />
+                            </MudItem>
+                        }
+
+                        <MudSwitch @bind-Value="model.IsActive" Color="Color.Primary"> @(model.IsActive ? "Active" : "Inactive")</MudSwitch>
+
+
+                        <MudText Typo="Typo.body2">
+                            Current Roles: @model.Roles
+                        </MudText>
                     </MudForm>
                 </MudCardContent>
             </MudCard>
@@ -59,6 +72,8 @@
     [Parameter] public Guid? PartyId { get; set; }
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
+    private record RoleOption(PartyRole Value, string Label);
+
     private CreatePartyCommand model = new();
 
     protected override async Task OnInitializedAsync()
@@ -69,44 +84,44 @@
             if (party != null)
             {
                 model = new CreatePartyCommand
-                {
-                    Type = party.Type,
-                    Roles = party.Roles,
-                    Email = party.Email,
-                    Phone = party.Phone,
-                    Mobile = party.Mobile,
-                    NationalId = party.NationalId,
-                    BirthDate = party.BirthDate,
-                    IsActive = party.IsActive,
-                    Localizations = party.Localizations?.Select(l => new UpsertLocalizationCommand
                     {
-                        Id = l.Id,
-                        LanguageCode = l.LanguageCode,
-                        DisplayName = l.DisplayName,
-                        LegalName = l.LegalName,
-                        FirstName = l.FirstName,
-                        LastName = l.LastName
-                    }).ToList() ?? new(),
-                    Addresses = party.Addresses?.Select(a => new AddAddressCommand
-                    {
-                        Id = a.Id,
-                        City = a.City,
-                        AddressLine = a.AddressLine,
-                        PostalCode = a.PostalCode,
-                        CountryCode = a.CountryCode,
-                        IsPrimary = a.IsPrimary
-                    }).ToList() ?? new()
-                };
+                        Type = party.Type,
+                        Roles = party.Roles,
+                        Email = party.Email,
+                        Phone = party.Phone,
+                        Mobile = party.Mobile,
+                        NationalId = party.NationalId,
+                        BirthDate = party.BirthDate,
+                        IsActive = party.IsActive,
+                        Localizations = party.Localizations?.Select(l => new UpsertLocalizationCommand
+                        {
+                            Id = l.Id,
+                            LanguageCode = l.LanguageCode,
+                            DisplayName = l.DisplayName,
+                            LegalName = l.LegalName,
+                            FirstName = l.FirstName,
+                            LastName = l.LastName
+                        }).ToList() ?? new(),
+                        Addresses = party.Addresses?.Select(a => new AddAddressCommand
+                        {
+                            Id = a.Id,
+                            City = a.City,
+                            AddressLine = a.AddressLine,
+                            PostalCode = a.PostalCode,
+                            CountryCode = a.CountryCode,
+                            IsPrimary = a.IsPrimary
+                        }).ToList() ?? new()
+                    };
             }
         }
         else
         {
             model = new CreatePartyCommand
-            {
-                IsActive = true,
-                Localizations = new(),
-                Addresses = new()
-            };
+                {
+                    IsActive = true,
+                    Localizations = new(),
+                    Addresses = new()
+                };
         }
     }
 
@@ -120,13 +135,32 @@
         model.Addresses = addresses;
     }
 
+    private bool GetRoleChecked(PartyRole role)
+    {
+        return model.Roles.HasFlag(role);
+    }
+
+    private async Task OnRoleChanged(PartyRole role, bool isChecked)
+    {
+        if (isChecked)
+        {
+            model.Roles |= role;
+        }
+        else
+        {
+            model.Roles &= ~role;
+        }
+
+        StateHasChanged();
+        await Task.CompletedTask;
+    }
+
     private async Task SaveAsync()
     {
-        try
+
+        if (PartyId.HasValue)
         {
-            if (PartyId.HasValue)
-            {
-                var updateModel = new UpdatePartyCommand
+            var updateModel = new UpdatePartyCommand
                 {
                     Roles = model.Roles,
                     Email = model.Email,
@@ -139,36 +173,24 @@
                     Addresses = model.Addresses
                 };
 
-                var success = await PartyService.UpdatePartyAsync(PartyId.Value, updateModel);
-                if (success)
-                {
-                    Snackbar.Add("Party updated successfully.", Severity.Success);
-                    await RefreshLocalizationsAsync(); //refresh from server
-                    MudDialog.Close(DialogResult.Ok(true));
-                }
-                else
-                {
-                    Snackbar.Add("Error updating party.", Severity.Error);
-                }
+            var success = await PartyService.UpdatePartyAsync(PartyId.Value, updateModel);
+            if (success)
+            {
+                await RefreshLocalizationsAsync(); //refresh from server
+                MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                var newId = await PartyService.CreatePartyAsync(model);
-                if (newId != null)
-                {
-                    Snackbar.Add("Party created successfully.", Severity.Success);
-                    MudDialog.Close(DialogResult.Ok(true));
-                }
-                else
-                {
-                    Snackbar.Add("Error creating party.", Severity.Error);
-                }
+                Snackbar.Add("Error updating party.", Severity.Error);
             }
         }
-        catch (Exception ex)
+        else
         {
-            Snackbar.Add($"Error saving party: {ex.Message}", Severity.Error);
+            var newId = await PartyService.CreatePartyAsync(model);
+            if (newId != null)
+                MudDialog.Close(DialogResult.Ok(true));
         }
+
     }
 
     private async Task RefreshLocalizationsAsync()
@@ -180,14 +202,14 @@
         if (party?.Localizations != null)
         {
             model.Localizations = party.Localizations.Select(l => new UpsertLocalizationCommand
-            {
-                Id = l.Id,
-                LanguageCode = l.LanguageCode,
-                DisplayName = l.DisplayName,
-                LegalName = l.LegalName,
-                FirstName = l.FirstName,
-                LastName = l.LastName
-            }).ToList();
+                {
+                    Id = l.Id,
+                    LanguageCode = l.LanguageCode,
+                    DisplayName = l.DisplayName,
+                    LegalName = l.LegalName,
+                    FirstName = l.FirstName,
+                    LastName = l.LastName
+                }).ToList();
         }
     }
 

@@ -1,6 +1,5 @@
-﻿<MudSwitch Checked="@IsActive" Color="Color.Primary" Label="@Label" T="bool"
-           @onchange="OnToggledChanged" />
-
+﻿@* <MudSwitch Checked="@IsActive" Color="Color.Primary" Label="@Label" T="bool"           @onchange="OnToggledChanged" /> *@
+<MudSwitch @bind-Value="@IsActive" Color="Color.Primary" @onchange="OnToggledChanged"> @(IsActive ? "Active" : "Inactive")</MudSwitch>
 @code {
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public EventCallback<bool> OnToggle { get; set; }
@@ -11,8 +10,8 @@
     {
         if (args.Value is bool newValue)
         {
-            IsActive = newValue; 
-            await OnToggle.InvokeAsync(IsActive); 
+            IsActive = newValue;
+            await OnToggle.InvokeAsync(IsActive);
         }
     }
 }

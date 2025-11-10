@@ -1,35 +1,31 @@
-﻿using OnlineShop.Shared.Modules.Settings.Dto;
-using System.Net.Http.Json;
+﻿using OnlineShop.Shared.Modules.Common;
+using OnlineShop.Shared.Modules.Parties.Dto;
+using OnlineShop.Shared.Modules.Settings.Dto;
 
 namespace OnlineShop.Shared.Services
 {
 
     public class SettingsService
     {
-        private readonly HttpClient _http;
+        private readonly HttpClientHelper _helper;
 
-        public SettingsService(HttpClient http)
+        public SettingsService(HttpClientHelper helper)
         {
-            _http = http;
+            _helper = helper;
         }
 
-        public async Task<IEnumerable<LanguageResponseDto>> GetLanguagesAsync(
-    bool isRtl = false, bool onlyActive = true, CancellationToken ct = default)
+
+        public async Task<PagedResult<LanguageResponseDto>> GetLanguagesAsync(
+                bool? isRtl = null, bool? onlyActive = null, CancellationToken ct = default)
         {
-            var url = $"settings/languages?isRtl={isRtl}&onlyActive={onlyActive}";
-            var response = await _http.GetAsync(url, ct);
 
-            if (!response.IsSuccessStatusCode)
-                return Enumerable.Empty<LanguageResponseDto>();
+            var query = new Dictionary<string, string>();
 
-            var options = new System.Text.Json.JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
+            if (isRtl.HasValue) query["isRtl"] = isRtl.Value.ToString();
+            if (onlyActive.HasValue) query["onlyActive"] = onlyActive.Value.ToString();
 
-            return await response.Content.ReadFromJsonAsync<IEnumerable<LanguageResponseDto>>(options, ct)
-                   ?? Enumerable.Empty<LanguageResponseDto>();
+            return await _helper.GetList<LanguageResponseDto>("settings/languages", 1, 10, query, ct);
+
         }
-
     }
 }
