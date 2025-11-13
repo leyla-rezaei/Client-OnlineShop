@@ -2,11 +2,7 @@
 using MudBlazor;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Settings.Dto;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using OnlineShop.Shared.Services;
 
 namespace OnlineShop.Shared.Components.Parties;
 
@@ -14,6 +10,10 @@ public partial class LocalizationForm
 {
     [Parameter] public Guid? PartyId { get; set; }
     [Parameter] public EventCallback<List<UpsertLocalizationCommand>> OnLocalizationsChanged { get; set; }
+
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private PartyService PartyService { get; set; } = default!;
+    [Inject] private SettingsService SettingsService { get; set; } = default!;
 
     private bool isLoading = true;
     private bool hasError = false;
@@ -52,7 +52,7 @@ public partial class LocalizationForm
             var result = await SettingsService.GetLanguagesAsync();
             availableLanguages = result.Items.ToList();
 
-            //Log for debugging
+            // Debug logging
             Console.WriteLine($"[DEBUG] Loaded {availableLanguages.Count} languages from server.");
             foreach (var lang in availableLanguages)
                 Console.WriteLine($" - {lang.Id}: {lang.Name}");
@@ -63,7 +63,6 @@ public partial class LocalizationForm
         {
             hasError = true;
             errorMessage = $"Error loading languages: {ex.Message}";
-            Snackbar.Add(errorMessage, Severity.Error);
         }
     }
 
@@ -87,17 +86,14 @@ public partial class LocalizationForm
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error loading localizations: {ex.Message}", Severity.Error);
+            errorMessage = $"Error loading localizations: {ex.Message}";
         }
     }
 
     private void StartAdd()
     {
         if (string.IsNullOrEmpty(selectedLang))
-        {
-            Snackbar.Add("Please select a language first.", Severity.Warning);
             return;
-        }
 
         var existing = localizations.FirstOrDefault(x => x.LanguageCode == selectedLang);
         if (existing != null)
@@ -129,10 +125,7 @@ public partial class LocalizationForm
     private async Task SaveAsync()
     {
         if (editLoc == null || string.IsNullOrWhiteSpace(editLoc.DisplayName))
-        {
-            Snackbar.Add("Display name is required.", Severity.Warning);
             return;
-        }
 
         var existing = localizations.FirstOrDefault(l => l.LanguageCode == editLoc.LanguageCode);
         if (existing != null)
@@ -149,7 +142,6 @@ public partial class LocalizationForm
 
         editLoc = null;
         await OnLocalizationsChanged.InvokeAsync(localizations);
-        Snackbar.Add("Localization saved locally.", Severity.Success);
     }
 
     private async Task DeleteLocalization(UpsertLocalizationCommand loc)
@@ -165,19 +157,11 @@ public partial class LocalizationForm
         {
             var success = await PartyService.RemoveLocalizationAsync(PartyId!.Value, loc.Id);
             if (success)
-            {
-                Snackbar.Add("Localization deleted.", Severity.Success);
                 await LoadLocalizationsFromServerAsync();
-            }
-            else
-            {
-                Snackbar.Add("Failed to delete localization.", Severity.Error);
-            }
         }
         else
         {
             localizations.Remove(loc);
-            Snackbar.Add("Localization removed locally.", Severity.Info);
         }
 
         await OnLocalizationsChanged.InvokeAsync(localizations);

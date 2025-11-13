@@ -1,11 +1,17 @@
-﻿using MudBlazor;
+﻿using Microsoft.AspNetCore.Components;
+using MudBlazor;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
+using OnlineShop.Shared.Services;
 
 namespace OnlineShop.Shared.Components.Parties;
 
 public partial class PartyList
 {
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private PartyService PartyService { get; set; } = default!;
+    [Inject] private SettingsService SettingsService { get; set; } = default!;
+
     private List<PartyListItemDto> parties = new();
     private string? searchTerm;
     private PartyType? filterType;
@@ -29,29 +35,22 @@ public partial class PartyList
 
     private async Task LoadPartiesAsync()
     {
-        try
-        {
-            var result = await PartyService.SearchPartiesAsync(
-                page: 1,
-                pageSize: 50,
-                term: searchTerm,
-                type: filterType,
-                anyRole: filterRole,
-                isActive: filterActive,
-                lang: selectedLang
-            );
-            parties = result.Items.ToList();
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Failed to load parties: {ex.Message}", Severity.Error);
-        }
+        var result = await PartyService.SearchPartiesAsync(
+            page: 1,
+            pageSize: 50,
+            term: searchTerm,
+            type: filterType,
+            anyRole: filterRole,
+            isActive: filterActive,
+            lang: selectedLang
+        );
+        parties = result.Items.ToList();
     }
 
     private async Task AddParty()
     {
         var parameters = new DialogParameters();
-        var dialog =await DialogService.ShowAsync<PartyForm>("Add Party", parameters);
+        var dialog = await DialogService.ShowAsync<PartyForm>("Add Party", parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadPartiesAsync();
     }
@@ -59,29 +58,19 @@ public partial class PartyList
     private async Task EditParty(Guid partyId)
     {
         var parameters = new DialogParameters { { "PartyId", partyId } };
-        var dialog =await DialogService.ShowAsync<PartyForm>("Edit Party", parameters);
+        var dialog = await DialogService.ShowAsync<PartyForm>("Edit Party", parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadPartiesAsync();
     }
 
-    private async Task DeleteParty(Guid partyId)
+    private async Task TogglePartyStatus(PartyListItemDto party, bool isActive)
     {
-        bool? confirm = await DialogService.ShowMessageBox("Delete Party",
-            "Are you sure you want to archive this party?",
-            yesText: "Yes", cancelText: "No");
+        var success = await PartyService.SetPartyActiveStatusAsync(party.Id, isActive);
 
-        if (confirm == true)
+        if (success)
         {
-            var success = await PartyService.ArchivePartyAsync(partyId);
-            if (success)
-            {
-                Snackbar.Add("Party archived successfully.", Severity.Success);
-                await LoadPartiesAsync();
-            }
-            else
-            {
-                Snackbar.Add("Error archiving party.", Severity.Error);
-            }
+            party.IsActive = isActive;
+            StateHasChanged();
         }
     }
 }

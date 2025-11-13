@@ -14,7 +14,7 @@ public class PartyService
         _helper = helper;
     }
 
-   
+
     //Search
     public async Task<PagedResult<PartyListItemDto>> SearchPartiesAsync(
         int page = 1, int pageSize = 20, string? term = null,
@@ -53,6 +53,15 @@ public class PartyService
     {
         command.PartyId = partyId;
         return await _helper.Put($"parties/{partyId}", command, ct);
+    }
+
+    public async Task<bool> SetPartyActiveStatusAsync(Guid partyId, bool isActive, CancellationToken ct = default)
+    {
+        var update = new UpdatePartyCommand
+        {
+            IsActive = isActive
+        };
+        return await UpdatePartyAsync(partyId, update, ct);
     }
 
     //Archive
@@ -115,10 +124,12 @@ public class PartyService
         return await _helper.Delete($"parties/{partyId}/localizations/{localizationId}", ct);
     }
 
+
+
     //Get localization
-    public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang, CancellationToken ct = default)
-    {
-        var query = new Dictionary<string, string> { ["lang"] = lang };
-        return await _helper.GetSingle<PartyLocalizationResponseDto>($" parties/{partyId}/localizations", query, ct);
-    }
+    //public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang, CancellationToken ct = default)
+    //{
+    //    var query = new Dictionary<string, string> { ["lang"] = lang };
+    //    return await _helper.GetSingle<PartyLocalizationResponseDto>($" parties/{partyId}/localizations", query, ct);
+    //}
 }

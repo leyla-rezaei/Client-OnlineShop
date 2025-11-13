@@ -4,8 +4,17 @@
 <MudDialog>
     <DialogContent>
         <MudForm @ref="_form">
-            <MudTextField T="string" Label="Language Code" @bind-Value="_model.LanguageCode" Required="true" />
-            <MudTextField T="string" Label="Display Name" @bind-Value="_model.DisplayName" Required="true" />
+            <MudTextField Label="Language Code"
+                          @bind-Value="_model.LanguageCode"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+
+            <MudTextField Label="Display Name"
+                          @bind-Value="_model.DisplayName"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
         </MudForm>
     </DialogContent>
 
@@ -14,37 +23,3 @@
         <MudButton Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
     </DialogActions>
 </MudDialog>
-
-@code {
-
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public UpsertLocalizationCommand? ExistingModel { get; set; }
-
-
-    private UpsertLocalizationCommand _model = new();
-    private MudForm _form = default!;
-
-    private async Task Save()
-    {
-        await _form.Validate();
-        if (!_form.IsValid)
-            return;
-
-        MudDialog.Close(DialogResult.Ok(_model));
-    }
-
-   
-    protected override void OnInitialized()
-    {
-        if (ExistingModel is not null)
-            _model = new UpsertLocalizationCommand
-            {
-                LanguageCode = ExistingModel.LanguageCode,
-                DisplayName = ExistingModel.DisplayName,
-                FirstName = ExistingModel.FirstName,
-                LastName = ExistingModel.LastName
-            };
-    }
-
-    private void Cancel() => MudDialog.Cancel();
-}

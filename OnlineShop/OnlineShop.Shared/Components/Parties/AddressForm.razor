@@ -1,9 +1,5 @@
 ﻿@using OnlineShop.Shared.Modules.Parties.Dto
-@using OnlineShop.Shared.Services
-@inject PartyService PartyService
-@inject ISnackbar Snackbar
 @using MudBlazor
-@inject IDialogService DialogService
 
 <MudPaper Class="pa-4">
     <MudStack Spacing="2">
@@ -25,16 +21,38 @@
             </RowTemplate>
         </MudTable>
 
-        <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled" OnClick="@StartAdd" Class="mt-3">Add Address</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled" OnClick="@StartAdd" Class="mt-3">
+            Add Address
+        </MudButton>
 
         @if (editAddr != null)
         {
             <MudPaper Class="pa-4 mt-3" Elevation="2">
                 <MudGrid>
-                    <MudItem xs="12" sm="4"><MudTextField Label="City" @bind-Value="editAddr.City" Required="true" /></MudItem>
-                    <MudItem xs="12" sm="4"><MudTextField Label="Address" @bind-Value="editAddr.AddressLine" Required="true" /></MudItem>
-                    <MudItem xs="12" sm="4"><MudTextField Label="Postal Code" @bind-Value="editAddr.PostalCode" /></MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudTextField Label="City"
+                                      @bind-Value="editAddr.City"
+                                      Required="true"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudTextField Label="Address"
+                                      @bind-Value="editAddr.AddressLine"
+                                      Required="true"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudTextField Label="Postal Code"
+                                      @bind-Value="editAddr.PostalCode"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
                 </MudGrid>
+
                 <MudStack Row="true" Spacing="2" Class="mt-3">
                     <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@SaveAddress">Save</MudButton>
                     <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@CancelEdit">Cancel</MudButton>
@@ -43,42 +61,3 @@
         }
     </MudStack>
 </MudPaper>
-
-@code {
-    [Parameter] public Guid? PartyId { get; set; }
-    [Parameter] public List<AddAddressCommand> Addresses { get; set; } = new();
-    [Parameter] public EventCallback<List<AddAddressCommand>> OnAddressesChanged { get; set; }
-
-    private AddAddressCommand? editAddr;
-
-    private void StartAdd() => editAddr = new AddAddressCommand();
-
-    private void EditAddress(AddAddressCommand addr) => editAddr = new AddAddressCommand
-    {
-        Id = addr.Id,
-        City = addr.City,
-        AddressLine = addr.AddressLine,
-        PostalCode = addr.PostalCode,
-        CountryCode = addr.CountryCode,
-        IsPrimary = addr.IsPrimary
-    };
-
-    private async Task SaveAddress()
-    {
-        if (editAddr == null) return;
-        var existing = Addresses.FirstOrDefault(a => a.Id == editAddr.Id);
-        if (existing != null) Addresses.Remove(existing);
-
-        Addresses.Add(editAddr);
-        editAddr = null;
-        await OnAddressesChanged.InvokeAsync(Addresses);
-    }
-
-    private void DeleteAddress(AddAddressCommand addr)
-    {
-        Addresses.Remove(addr);
-        OnAddressesChanged.InvokeAsync(Addresses);
-    }
-
-    private void CancelEdit() => editAddr = null;
-}

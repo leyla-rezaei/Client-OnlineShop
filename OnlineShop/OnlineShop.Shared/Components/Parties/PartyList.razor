@@ -2,10 +2,7 @@
 @using OnlineShop.Shared.Services
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Modules.Parties.Enums
-@inject PartyService PartyService
-@inject SettingsService SettingsService
-@inject ISnackbar Snackbar
-@inject IDialogService DialogService
+@using OnlineShop.Shared.Components.Parties
 
 <MudPaper Class="pa-4">
     <MudText Typo="Typo.h4">Parties</MudText>
@@ -49,7 +46,8 @@
             <MudTd>@context.FirstName</MudTd>
             <MudTd>@context.Type</MudTd>
             <MudTd>
-                <MudCheckBox T="bool" Checked="@context.IsActive" Disabled="true" />
+                <PartyStatusToggle IsActive="@context.IsActive"
+                                   OnToggle="@(async isActive => await TogglePartyStatus(context, isActive))" />
             </MudTd>
             <MudTd>
                 <MudButton Color="Color.Primary" Size="Size.Small" OnClick="@(async () => await EditParty(context.Id))">
