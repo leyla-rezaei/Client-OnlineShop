@@ -4,6 +4,7 @@ using Newtonsoft.Json;
 using OnlineShop.Shared.Modules.Common;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 
 namespace OnlineShop.Shared.Services;
 
@@ -61,6 +62,32 @@ public class HttpClientHelper
         {
             _snackbar.Add($"An error occurred while fetching list: {ex.Message}", Severity.Error);
             return new();
+        }
+    }
+
+
+    public async Task<TEntity?> Get<TEntity>(string api,
+    Dictionary<string, string>? queryParams = null,
+    CancellationToken ct = default)
+    {
+        try
+        {
+            var url = CreateQuery(api, queryParams);
+            var response = await _httpClient.GetAsync(url, ct);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                HandleError(response);
+                return default;
+            }
+
+            var json = await response.Content.ReadAsStringAsync(ct);
+            return JsonConvert.DeserializeObject<TEntity>(json);
+        }
+        catch (Exception ex)
+        {
+            _snackbar.Add($"Error during GET: {ex.Message}", Severity.Error);
+            return default;
         }
     }
 

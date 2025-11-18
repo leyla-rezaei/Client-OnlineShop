@@ -5,8 +5,11 @@ namespace OnlineShop.Shared.Components.Parties
 {
     public partial class AddressForm
     {
+        [Parameter]
         public Guid? PartyId { get; set; }
+        [Parameter]
         public List<AddAddressCommand> Addresses { get; set; } = new();
+        [Parameter]
         public EventCallback<List<AddAddressCommand>> OnAddressesChanged { get; set; }
 
         private AddAddressCommand? editAddr;

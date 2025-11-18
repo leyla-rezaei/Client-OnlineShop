@@ -49,13 +49,11 @@ public partial class LocalizationForm
     {
         try
         {
-            var result = await SettingsService.GetLanguagesAsync();
-            availableLanguages = result.Items.ToList();
+            var list = await SettingsService.GetLanguagesAsync();
 
-            // Debug logging
+            availableLanguages = list.ToList();
+
             Console.WriteLine($"[DEBUG] Loaded {availableLanguages.Count} languages from server.");
-            foreach (var lang in availableLanguages)
-                Console.WriteLine($" - {lang.Id}: {lang.Name}");
 
             selectedLang = availableLanguages.FirstOrDefault()?.Id;
         }

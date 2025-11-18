@@ -2,12 +2,27 @@
 @using MudBlazor
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Modules.Parties.Enums
 
 <MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
 
-<div class="mb-2">
-    <MudButton Color="Color.Primary" OnClick="@AddParty">Add Party</MudButton>
-</div>
+<MudGrid Class="mb-4" AlignItems="Center">
+    <MudItem xs="12" sm="6">
+        <!-- دکمه فیلتر مودال -->
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OpenFilterDialog" StartIcon="@Icons.Material.Filled.FilterList">
+            Filter
+        </MudButton>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" Class="d-flex justify-content-end">
+        <!-- دکمه Add Party -->
+        <MudPaper Class="pa-2" Style="background-color:#f5f5f5; border-radius:8px;">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@AddParty">
+                Add Party
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
 
 <MudTable Items="parties" Dense Hover="true" Striped="true" Bordered="true" Class="mt-2">
     <HeaderContent>
@@ -39,4 +54,3 @@
         </MudTd>
     </RowTemplate>
 </MudTable>
-

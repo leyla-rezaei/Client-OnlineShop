@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using OnlineShop.Shared.Components.Parties;
+using OnlineShop.Shared.Components.Parties.Dialogs;
 using OnlineShop.Shared.Modules.Parties.Dto;
+using OnlineShop.Shared.Modules.Parties.Enums;
 using OnlineShop.Shared.Services;
 
 namespace OnlineShop.Shared.Pages.Parties
@@ -13,6 +15,11 @@ namespace OnlineShop.Shared.Pages.Parties
         [Inject] private IDialogService DialogService { get; set; }
 
         private List<PartyListItemDto> parties = new();
+        private PartyRole? selectedRole;
+        private PartyType? selectedType;
+        private string term = string.Empty;
+        private bool? isActive;
+        private string lang = "en-US";
 
         protected override async Task OnInitializedAsync()
         {
@@ -21,15 +28,27 @@ namespace OnlineShop.Shared.Pages.Parties
 
         private async Task LoadPartiesAsync()
         {
-            try
-            {
-                var result = await PartyService.SearchPartiesAsync(); // lang پیش‌فرض en-US
-                parties = result.Items.ToList();
-            }
-            catch (Exception ex)
-            {
-                Snackbar.Add($"Failed to load parties: {ex.Message}", Severity.Error);
-            }
+            var result = await PartyService.SearchPartiesAsync(
+                page: 1,
+                pageSize: 10,
+                term: string.IsNullOrWhiteSpace(term) ? null : term,
+                type: selectedType,
+                anyRole: selectedRole,
+                isActive: isActive,
+                lang: lang
+            );
+
+            parties = result.Items.ToList();
+        }
+
+        private void ResetFilters()
+        {
+            term = string.Empty;
+            selectedRole = null;
+            selectedType = null;
+            isActive = null;
+            lang = "en-US";
+            _ = LoadPartiesAsync();
         }
 
         private async Task AddParty()
@@ -37,8 +56,7 @@ namespace OnlineShop.Shared.Pages.Parties
             var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
             var dialog = await DialogService.ShowAsync<PartyForm>("Add Party", options);
             var result = await dialog.Result;
-            if (!result.Canceled)
-                await LoadPartiesAsync();
+            if (!result.Canceled) await LoadPartiesAsync();
         }
 
         private async Task EditParty(Guid id)
@@ -68,11 +86,43 @@ namespace OnlineShop.Shared.Pages.Parties
                 Snackbar.Add("Party archived successfully", Severity.Success);
                 await LoadPartiesAsync();
             }
-            else
+        }
+
+        private async Task OpenFilterDialog()
+        {
+            var parameters = new DialogParameters
+        {
+            { "Term", term },
+            { "SelectedType", selectedType },
+            { "SelectedRole", selectedRole },
+            { "IsActive", isActive },
+            { "Lang", lang }
+        };
+
+            var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
+            var dialog = await DialogService.ShowAsync<FilterDialog>("Filter Parties", parameters, options);
+            var result = await dialog.Result;
+
+            if (!result.Canceled)
             {
-                Snackbar.Add("Failed to archive party", Severity.Error);
+                var data = result.Data as Dictionary<string, object>;
+                if (data != null)
+                {
+                    term = data.TryGetValue("Term", out var t) ? Convert.ToString(t) : string.Empty;
+
+                    selectedType = data.TryGetValue("SelectedType", out var st) && st is PartyType pt ? (PartyType?)pt : null;
+
+                    selectedRole = data.TryGetValue("SelectedRole", out var sr) && sr is PartyRole pr ? (PartyRole?)pr : null;
+
+                    isActive = data.TryGetValue("IsActive", out var ia) && ia is bool b ? (bool?)b : null;
+
+                    lang = data.TryGetValue("Lang", out var l) ? Convert.ToString(l) ?? "en-US" : "en-US";
+
+                }
+
+                await LoadPartiesAsync();
             }
+
         }
     }
-
 }

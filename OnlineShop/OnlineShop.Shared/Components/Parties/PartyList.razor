@@ -12,6 +12,7 @@
         <MudItem xs="12" sm="4">
             <MudTextField Label="Search" @bind-Value="searchTerm" Immediate="true" />
         </MudItem>
+
         <MudItem xs="12" sm="3">
             <MudSelect T="PartyType?" Label="Type" @bind-Value="filterType">
                 <MudSelectItem T="PartyType?" Value="null">All</MudSelectItem>
@@ -19,6 +20,7 @@
                 <MudSelectItem T="PartyType?" Value="PartyType.Organization">Organization</MudSelectItem>
             </MudSelect>
         </MudItem>
+
         <MudItem xs="12" sm="3">
             <MudSelect T="PartyRole?" Label="Role" @bind-Value="filterRole">
                 <MudSelectItem T="PartyRole?" Value="null">All</MudSelectItem>
@@ -28,8 +30,18 @@
                 <MudSelectItem T="PartyRole?" Value="PartyRole.User">User</MudSelectItem>
             </MudSelect>
         </MudItem>
+
         <MudItem xs="12" sm="2">
             <MudCheckBox T="bool" Label="Active Only" @bind-Checked="filterActive" />
+        </MudItem>
+
+        <MudItem xs="12" sm="2">
+            <MudSelect T="string" Label="Language" @bind-Value="selectedLang" Dense>
+                @foreach (var lang in languages)
+                {
+                    <MudSelectItem Value="@lang">@lang</MudSelectItem>
+                }
+            </MudSelect>
         </MudItem>
     </MudGrid>
 

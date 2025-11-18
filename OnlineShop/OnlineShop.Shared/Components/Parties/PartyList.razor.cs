@@ -2,6 +2,7 @@
 using MudBlazor;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
+using OnlineShop.Shared.Modules.Settings.Dto;
 using OnlineShop.Shared.Services;
 
 namespace OnlineShop.Shared.Components.Parties;
@@ -19,6 +20,7 @@ public partial class PartyList
     private bool filterActive = false;
     private IEnumerable<string> languages = new List<string>();
     private string selectedLang = "en-US";
+    private List<LanguageResponseDto> languagesFull = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -28,7 +30,7 @@ public partial class PartyList
 
     private async Task LoadLanguagesAsync()
     {
-        var langs = (await SettingsService.GetLanguagesAsync()).Items;
+        var langs = await SettingsService.GetLanguagesAsync();
         languages = langs.Select(l => l.Id).ToList();
         selectedLang = languages.FirstOrDefault() ?? "en-US";
     }
@@ -74,3 +76,12 @@ public partial class PartyList
         }
     }
 }
+
+
+
+
+
+
+
+
+

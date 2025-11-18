@@ -1,1 +1,2 @@
-﻿<MudSwitch @bind-Value="@IsActive" Color="Color.Primary" @onchange="OnToggledChanged"> @(IsActive ? "Active" : "Inactive")</MudSwitch>
+﻿@using MudBlazor
+<MudSwitch @bind-Value="@IsActive" Color="Color.Primary" @onchange="OnToggledChanged"> @(IsActive ? "Active" : "Inactive")</MudSwitch>

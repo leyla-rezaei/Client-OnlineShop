@@ -2,6 +2,7 @@ using MudBlazor;
 using MudBlazor.Services;
 using OnlineShop.Shared.Config;
 using OnlineShop.Shared.Services;
+//using OnlineShop.Shared.Services.Products;
 using OnlineShop.Web.Components;
 using OnlineShop.Web.Services;
 
@@ -9,21 +10,19 @@ using OnlineShop.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add MudBlazor services
-builder.Services.AddMudServices();
-//builder.Services.AddMudServices(config =>
-//{
-//    config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.TopRight;
-
-//    config.SnackbarConfiguration.PreventDuplicates = false;
-//    config.SnackbarConfiguration.NewestOnTop = false;
-//    config.SnackbarConfiguration.ShowCloseIcon = true;
-//    config.SnackbarConfiguration.VisibleStateDuration = 10000;
-//    config.SnackbarConfiguration.HideTransitionDuration = 500;
-//    config.SnackbarConfiguration.ShowTransitionDuration = 500;
-//    config.SnackbarConfiguration.SnackbarVariant = Variant.Filled;
-//    config.SnackbarConfiguration.RequireInteraction = false;
-//    config.SnackbarConfiguration.MaxDisplayedSnackbars = 3;    
-//});
+builder.Services.AddMudServices(config =>
+{
+    config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.TopRight;
+    config.SnackbarConfiguration.PreventDuplicates = false;
+    config.SnackbarConfiguration.NewestOnTop = false;
+    config.SnackbarConfiguration.ShowCloseIcon = true;
+    config.SnackbarConfiguration.VisibleStateDuration = 10000;
+    config.SnackbarConfiguration.HideTransitionDuration = 500;
+    config.SnackbarConfiguration.ShowTransitionDuration = 500;
+    config.SnackbarConfiguration.SnackbarVariant = Variant.Filled;
+    config.SnackbarConfiguration.RequireInteraction = false;
+    config.SnackbarConfiguration.MaxDisplayedSnackbars = 3;
+});
 
 // Add Razor Components
 builder.Services.AddRazorComponents()
@@ -45,6 +44,9 @@ builder.Services.AddScoped<HttpClientHelper>();
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddScoped<PartyService>();
 builder.Services.AddScoped<SettingsService>();
+//builder.Services.AddScoped<ProductService>();
+//builder.Services.AddScoped<ProductVariantsService>();
+//builder.Services.AddScoped<ProductMediaCategoriesService>();
 
 
 
