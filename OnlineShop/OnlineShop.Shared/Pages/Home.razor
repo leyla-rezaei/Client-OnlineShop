@@ -1,29 +1,12 @@
 ﻿@page "/"
-@using OnlineShop.Shared.Components.Common
 @using OnlineShop.Shared.Services
 @inject IFormFactor FormFactor
 
 <PageTitle>Home</PageTitle>
 
-
-<MudContainer Class="pa-4">
-
-    <MudText Typo="Typo.h5" Class="mb-4">
-        Home Page
-    </MudText>
-
-    <!-- کامپوننت LanguageAttachedInput -->
-    <LanguageAttachedInput @bind-SelectedLanguage="selectedLanguage"
-                           @bind-InputValue="inputValue"
-                           Placeholder="Write something..."
-                           LabelLanguage="Language" />
-
-</MudContainer>
-
 @code {
     private string factor => FormFactor.GetFormFactor();
     private string platform => FormFactor.GetPlatform();
-
-    private string selectedLanguage = "en";
-    private string inputValue = "";
 }
+
+

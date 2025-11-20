@@ -29,18 +29,17 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 
-
-
 // HttpClient for backend API
 builder.Services.AddScoped(sp => new HttpClient
 {
     BaseAddress = new Uri(ApiEndpoints.BaseUrl)
 });
 
-builder.Services.AddScoped<HttpClientHelper>();
-
 
 // Add custom services
+builder.Services.AddScoped<HttpClientHelper>();
+builder.Services.AddScoped<LanguageSelectionCoordinator>();
+
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddScoped<PartyService>();
 builder.Services.AddScoped<SettingsService>();

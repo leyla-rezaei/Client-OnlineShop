@@ -19,13 +19,11 @@ namespace OnlineShop.Shared.Components.Parties.Dialogs
         [Parameter] public bool? IsActive { get; set; }
         [Parameter] public string? lang { get; set; }
 
-        // نگهداری کامل اطلاعات زبان‌ها
         private List<LanguageResponseDto> languages = new();
 
         protected override async Task OnInitializedAsync()
         {
-            // فراخوانی صحیح زبان‌ها
-            languages  = (List<LanguageResponseDto>)await SettingsService.GetLanguagesAsync();
+            languages  = (await SettingsService.GetLanguagesAsync()).Items.ToList(); ;
 
 
             lang ??= languages.FirstOrDefault()?.Id ?? "en-US";

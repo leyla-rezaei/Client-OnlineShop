@@ -41,16 +41,6 @@ namespace OnlineShop.Shared.Pages.Parties
             parties = result.Items.ToList();
         }
 
-        private void ResetFilters()
-        {
-            term = string.Empty;
-            selectedRole = null;
-            selectedType = null;
-            isActive = null;
-            lang = "en-US";
-            _ = LoadPartiesAsync();
-        }
-
         private async Task AddParty()
         {
             var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
@@ -108,8 +98,7 @@ namespace OnlineShop.Shared.Pages.Parties
                 var data = result.Data as Dictionary<string, object>;
                 if (data != null)
                 {
-                    term = data.TryGetValue("Term", out var t) ? Convert.ToString(t) : string.Empty;
-
+                    term = data.TryGetValue("Term", out var t) ? Convert.ToString(t) ?? string.Empty : string.Empty;
                     selectedType = data.TryGetValue("SelectedType", out var st) && st is PartyType pt ? (PartyType?)pt : null;
 
                     selectedRole = data.TryGetValue("SelectedRole", out var sr) && sr is PartyRole pr ? (PartyRole?)pr : null;

@@ -18,8 +18,11 @@ public partial class PartyList
     private PartyType? filterType;
     private PartyRole? filterRole;
     private bool filterActive = false;
+
+    //  برای MultilingualTextField
     private IEnumerable<string> languages = new List<string>();
     private string selectedLang = "en-US";
+
     private List<LanguageResponseDto> languagesFull = new();
 
     protected override async Task OnInitializedAsync()
@@ -30,8 +33,9 @@ public partial class PartyList
 
     private async Task LoadLanguagesAsync()
     {
-        var langs = await SettingsService.GetLanguagesAsync();
-        languages = langs.Select(l => l.Id).ToList();
+        languagesFull = (await SettingsService.GetLanguagesAsync()).Items.ToList();
+        languages = languagesFull.Select(l => l.Id).ToList();
+
         selectedLang = languages.FirstOrDefault() ?? "en-US";
     }
 
@@ -44,44 +48,40 @@ public partial class PartyList
             type: filterType,
             anyRole: filterRole,
             isActive: filterActive,
-            lang: selectedLang
+            lang: selectedLang //  هماهنگ با MultilingualTextField
         );
+
         parties = result.Items.ToList();
     }
 
     private async Task AddParty()
     {
-        var parameters = new DialogParameters();
-        var dialog = await DialogService.ShowAsync<PartyForm>("Add Party", parameters);
+        var dialog = await DialogService.ShowAsync<PartyForm>("Add Party");
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadPartiesAsync();
+
+        if (!result.Canceled)
+            await LoadPartiesAsync();
     }
 
     private async Task EditParty(Guid partyId)
     {
-        var parameters = new DialogParameters { { "PartyId", partyId } };
-        var dialog = await DialogService.ShowAsync<PartyForm>("Edit Party", parameters);
+        var dialog = await DialogService.ShowAsync<PartyForm>("Edit Party",
+            new DialogParameters { { "PartyId", partyId } });
+
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadPartiesAsync();
+
+        if (!result.Canceled)
+            await LoadPartiesAsync();
     }
 
     private async Task TogglePartyStatus(PartyListItemDto party, bool isActive)
     {
-        var success = await PartyService.SetPartyActiveStatusAsync(party.Id, isActive);
+        var ok = await PartyService.SetPartyActiveStatusAsync(party.Id, isActive);
 
-        if (success)
+        if (ok)
         {
             party.IsActive = isActive;
             StateHasChanged();
         }
     }
 }
-
-
-
-
-
-
-
-
-

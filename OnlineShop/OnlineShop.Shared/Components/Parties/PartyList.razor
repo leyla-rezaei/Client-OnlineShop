@@ -35,14 +35,17 @@
             <MudCheckBox T="bool" Label="Active Only" @bind-Checked="filterActive" />
         </MudItem>
 
-        <MudItem xs="12" sm="2">
-            <MudSelect T="string" Label="Language" @bind-Value="selectedLang" Dense>
-                @foreach (var lang in languages)
-                {
-                    <MudSelectItem Value="@lang">@lang</MudSelectItem>
-                }
-            </MudSelect>
-        </MudItem>
+        <MudSelect T="string"
+                   Label="Language"
+                   Value="@selectedLang"
+                   ValueChanged="@(async val => { selectedLang = val; await LoadPartiesAsync(); })"
+                   Dense>
+            @foreach (var lang in languages)
+            {
+                <MudSelectItem Value="@lang">@lang</MudSelectItem>
+            }
+        </MudSelect>
+
     </MudGrid>
 
     <MudTable Items="@parties" Dense="true" Hover="true" Striped="true" Bordered="true">
