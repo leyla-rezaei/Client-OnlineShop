@@ -19,6 +19,7 @@
                         <MudSelectItem Value="@type">@type</MudSelectItem>
                     }
                 </MudSelect>
+
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
@@ -60,35 +61,32 @@
     <!-- Localizations -->
     <MudCard Class="p-3 mb-4">
         <MudText Typo="Typo.h6" Class="mb-2">Localizations</MudText>
-        @foreach (var loc in model.Localizations)
-        {
-            <MudGrid GutterSize="2" Class="mb-2">
-                <MudItem xs="12" sm="6" md="3">
-                    <MultilingualTextField Label="Display Name"
-                                           Languages="@languages"
-                                           @bind-Value="displayNameDict"
-                                           DefaultLanguage="@defaultLanguage" />
-                </MudItem>
-                <MudItem xs="12" sm="6" md="3">
-                    <MultilingualTextField Label="Legal Name"
-                                           Languages="@languages"
-                                           @bind-Value="legalNameDict"
-                                           DefaultLanguage="@defaultLanguage" />
-                </MudItem>
-                <MudItem xs="12" sm="6" md="3">
-                    <MultilingualTextField Label="First Name"
-                                           Languages="@languages"
-                                           @bind-Value="firstNameDict"
-                                           DefaultLanguage="@defaultLanguage" />
-                </MudItem>
-                <MudItem xs="12" sm="6" md="3">
-                    <MultilingualTextField Label="Last Name"
-                                           Languages="@languages"
-                                           @bind-Value="lastNameDict"
-                                           DefaultLanguage="@defaultLanguage" />
-                </MudItem>
-            </MudGrid>
-        }
+        <MudGrid GutterSize="2">
+            <MudItem xs="12" sm="6" md="3">
+                <MultilingualTextField Label="Display Name"
+                                       Languages="@languages"
+                                       @bind-Value="displayNameDict"
+                                       DefaultLanguage="@defaultLanguage" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MultilingualTextField Label="Legal Name"
+                                       Languages="@languages"
+                                       @bind-Value="legalNameDict"
+                                       DefaultLanguage="@defaultLanguage" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MultilingualTextField Label="First Name"
+                                       Languages="@languages"
+                                       @bind-Value="firstNameDict"
+                                       DefaultLanguage="@defaultLanguage" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MultilingualTextField Label="Last Name"
+                                       Languages="@languages"
+                                       @bind-Value="lastNameDict"
+                                       DefaultLanguage="@defaultLanguage" />
+            </MudItem>
+        </MudGrid>
     </MudCard>
 
     <!-- Addresses -->
@@ -105,4 +103,3 @@
         <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
     </MudStack>
 </MudPaper>
-
