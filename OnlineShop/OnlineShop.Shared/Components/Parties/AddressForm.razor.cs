@@ -1,26 +1,19 @@
 ﻿using Microsoft.AspNetCore.Components;
 using OnlineShop.Shared.Modules.Parties.Dto;
 
-namespace OnlineShop.Shared.Components.Parties;
-
-public partial class AddressForm
+namespace OnlineShop.Shared.Components.Parties
 {
-    [Parameter]
-    public Guid? PartyId { get; set; }
-
-    [Parameter]
-    public List<AddAddressCommand> Addresses { get; set; } = new();
-
-    [Parameter]
-    public EventCallback<List<AddAddressCommand>> OnAddressesChanged { get; set; }
-
-    private AddAddressCommand? editAddr;
-
-    private void StartAdd() => editAddr = new AddAddressCommand();
-
-    private void EditAddress(AddAddressCommand addr)
+    public partial class AddressForm
     {
-        editAddr = new AddAddressCommand
+        [Parameter] public Guid? PartyId { get; set; }
+        [Parameter] public List<AddAddressCommand> Addresses { get; set; } = new();
+        [Parameter] public EventCallback<List<AddAddressCommand>> OnAddressesChanged { get; set; }
+
+        private AddAddressCommand? editAddr;
+
+        private void StartAdd() => editAddr = new AddAddressCommand { Id = Guid.NewGuid() };
+
+        private void EditAddress(AddAddressCommand addr) => editAddr = new AddAddressCommand
         {
             Id = addr.Id,
             City = addr.City,
@@ -29,11 +22,21 @@ public partial class AddressForm
             CountryCode = addr.CountryCode,
             IsPrimary = addr.IsPrimary
         };
-    }
 
-    private void DeleteAddress(AddAddressCommand addr)
-    {
-        Addresses.Remove(addr);
-        OnAddressesChanged.InvokeAsync(Addresses);
+        private void DeleteAddress(AddAddressCommand addr)
+        {
+            Addresses.Remove(addr);
+            OnAddressesChanged.InvokeAsync(Addresses);
+        }
+
+        protected override void OnParametersSet()
+        {
+            if (editAddr != null && !Addresses.Contains(editAddr))
+            {
+                Addresses.Add(editAddr);
+                editAddr = null; 
+                OnAddressesChanged.InvokeAsync(Addresses);
+            }
+        }
     }
 }

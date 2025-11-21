@@ -25,6 +25,7 @@ public partial class PartyForm
 
     protected override async Task OnInitializedAsync()
     {
+        // Load languages
         var langList = await SettingsService.GetLanguagesAsync();
         languages = langList.Items.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
         defaultLanguage = languages.FirstOrDefault()?.Code ?? "en-US";
@@ -57,22 +58,32 @@ public partial class PartyForm
                     {
                         Id = l.Id,
                         LanguageCode = l.LanguageCode,
-                        DisplayName = l.DisplayName,
-                        LegalName = l.LegalName,
-                        FirstName = l.FirstName,
-                        LastName = l.LastName
+                        DisplayName = l.DisplayName ?? string.Empty,
+                        LegalName = l.LegalName ?? string.Empty,
+                        FirstName = l.FirstName ?? string.Empty,
+                        LastName = l.LastName ?? string.Empty
                     }).ToList() ?? new List<UpsertLocalizationCommand>()
                 };
 
+                // Fill dictionaries safely
                 foreach (var loc in model.Localizations)
                 {
-                    displayNameDict[loc.LanguageCode] = loc.DisplayName;
-                    legalNameDict[loc.LanguageCode] = loc.LegalName;
-                    firstNameDict[loc.LanguageCode] = loc.FirstName;
-                    lastNameDict[loc.LanguageCode] = loc.LastName;
+                    if (string.IsNullOrWhiteSpace(loc.LanguageCode))
+                        continue; // Skip invalid entries
+
+                    displayNameDict[loc.LanguageCode] = loc.DisplayName ?? string.Empty;
+                    legalNameDict[loc.LanguageCode] = loc.LegalName ?? string.Empty;
+                    firstNameDict[loc.LanguageCode] = loc.FirstName ?? string.Empty;
+                    lastNameDict[loc.LanguageCode] = loc.LastName ?? string.Empty;
                 }
             }
         }
+
+        // Ensure at least one dictionary entry for default language so fields show up
+        if (!displayNameDict.ContainsKey(defaultLanguage)) displayNameDict[defaultLanguage] = string.Empty;
+        if (!legalNameDict.ContainsKey(defaultLanguage)) legalNameDict[defaultLanguage] = string.Empty;
+        if (!firstNameDict.ContainsKey(defaultLanguage)) firstNameDict[defaultLanguage] = string.Empty;
+        if (!lastNameDict.ContainsKey(defaultLanguage)) lastNameDict[defaultLanguage] = string.Empty;
     }
 
     private async Task OnAddressesChanged(List<AddAddressCommand> addresses)
@@ -93,15 +104,18 @@ public partial class PartyForm
 
     private async Task SaveAsync()
     {
-        model.Localizations = displayNameDict.Select(kvp => new UpsertLocalizationCommand
-        {
-            Id = Guid.NewGuid(),
-            LanguageCode = kvp.Key,
-            DisplayName = kvp.Value,
-            LegalName = legalNameDict.ContainsKey(kvp.Key) ? legalNameDict[kvp.Key] : string.Empty,
-            FirstName = firstNameDict.ContainsKey(kvp.Key) ? firstNameDict[kvp.Key] : string.Empty,
-            LastName = lastNameDict.ContainsKey(kvp.Key) ? lastNameDict[kvp.Key] : string.Empty
-        }).ToList();
+        // Merge dictionaries into Localizations safely
+        model.Localizations = displayNameDict
+            .Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key))
+            .Select(kvp => new UpsertLocalizationCommand
+            {
+                Id = Guid.NewGuid(),
+                LanguageCode = kvp.Key,
+                DisplayName = kvp.Value ?? string.Empty,
+                LegalName = legalNameDict.ContainsKey(kvp.Key) ? legalNameDict[kvp.Key] : string.Empty,
+                FirstName = firstNameDict.ContainsKey(kvp.Key) ? firstNameDict[kvp.Key] : string.Empty,
+                LastName = lastNameDict.ContainsKey(kvp.Key) ? lastNameDict[kvp.Key] : string.Empty
+            }).ToList();
 
         if (PartyId.HasValue)
         {
@@ -136,4 +150,3 @@ public partial class PartyForm
         // Reset form or navigate away
     }
 }
-
