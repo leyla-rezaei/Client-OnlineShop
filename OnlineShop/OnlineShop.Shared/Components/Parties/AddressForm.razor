@@ -1,0 +1,63 @@
+﻿@using OnlineShop.Shared.Modules.Parties.Dto
+@using MudBlazor
+
+<MudPaper Class="pa-4">
+    <MudStack Spacing="2">
+        <MudTable Items="@Addresses" Dense="true" Hover="true" Striped="true" Class="mt-2">
+            <HeaderContent>
+                <MudTh>City</MudTh>
+                <MudTh>Address</MudTh>
+                <MudTh>Postal Code</MudTh>
+                <MudTh>Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.City</MudTd>
+                <MudTd>@context.AddressLine</MudTd>
+                <MudTd>@context.PostalCode</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => EditAddress(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteAddress(context))" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        <MudButton StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled" OnClick="@StartAdd" Class="mt-3">
+            Add Address
+        </MudButton>
+
+        @if (editAddr != null)
+        {
+            <MudPaper Class="pa-4 mt-3" Elevation="2">
+                <MudGrid>
+                    <MudItem xs="12" sm="4">
+                        <MudTextField Label="City"
+                                      @bind-Value="editAddr.City"
+                                      Required="true"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudTextField Label="Address"
+                                      @bind-Value="editAddr.AddressLine"
+                                      Required="true"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudTextField Label="Postal Code"
+                                      @bind-Value="editAddr.PostalCode"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudStack Row="true" Spacing="2" Class="mt-3">
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@SaveAddress">Save</MudButton>
+                    <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@CancelEdit">Cancel</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+    </MudStack>
+</MudPaper>

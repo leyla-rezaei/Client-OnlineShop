@@ -12,7 +12,7 @@
         <MudText Typo="Typo.h6" Class="mb-2">General Information</MudText>
         <MudGrid GutterSize="2">
             <MudItem xs="12" sm="6" md="4">
-                <MudSelect T="PartyType" Label="Party Type" @bind-Value="model.Type" Required="true" FullWidth="true">
+                <MudSelect T="PartyType" Label="Party Type" @bind-Value="model.Type" Required="true" >
                     @foreach (var type in Enum.GetValues<PartyType>())
                     {
                         <MudSelectItem Value="@type">@type</MudSelectItem>
@@ -21,27 +21,27 @@
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
-                <MudTextField Label="Email" @bind-Value="model.Email" FullWidth="true" />
+                <MudTextField Label="Email" @bind-Value="model.Email"  />
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
-                <MudTextField Label="Phone" @bind-Value="model.Phone" FullWidth="true" />
+                <MudTextField Label="Phone" @bind-Value="model.Phone"  />
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
-                <MudTextField Label="Mobile" @bind-Value="model.Mobile" FullWidth="true" />
+                <MudTextField Label="Mobile" @bind-Value="model.Mobile"  />
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
-                <MudTextField Label="National ID" @bind-Value="model.NationalId" FullWidth="true" />
+                <MudTextField Label="National ID" @bind-Value="model.NationalId"  />
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
-                <MudDatePicker Label="Birth Date" @bind-Date="model.BirthDate" FullWidth="true" />
+                <MudDatePicker Label="Birth Date" @bind-Date="model.BirthDate"  />
             </MudItem>
 
             <MudItem xs="12" sm="6" md="4">
-                <MudSwitch @bind-Value="model.IsActive" Color="Color.Primary" Label="Active" FullWidth="true" />
+                <MudSwitch @bind-Value="model.IsActive" Color="Color.Primary" Label="Active"  />
             </MudItem>
 
             @foreach (var role in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
@@ -51,7 +51,7 @@
                                  Label="@role.ToString()"
                                  Value="@model.Roles.HasFlag(role)"
                                  ValueChanged="@(async (bool isChecked) => await OnRoleChanged(role, isChecked))"
-                                 FullWidth="true" />
+                                  />
                 </MudItem>
             }
         </MudGrid>
@@ -89,6 +89,7 @@
                 </MudItem>
             </MudGrid>
         }
+
     </MudCard>
 
     <!-- Addresses -->
