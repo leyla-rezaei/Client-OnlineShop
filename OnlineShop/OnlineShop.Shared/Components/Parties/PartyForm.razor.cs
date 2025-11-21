@@ -10,7 +10,6 @@ namespace OnlineShop.Shared.Components.Parties;
 public partial class PartyForm
 {
     [Parameter] public Guid? PartyId { get; set; }
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private PartyService PartyService { get; set; } = default!;
     [Inject] private SettingsService SettingsService { get; set; } = default!;
@@ -24,36 +23,28 @@ public partial class PartyForm
     private Dictionary<string, string> firstNameDict = new();
     private Dictionary<string, string> lastNameDict = new();
 
-protected override async Task OnInitializedAsync()
-{
-    // --- Load languages ---
-    var langList = await SettingsService.GetLanguagesAsync();
-
-    languages = langList.Items
-        .Select(l => new LanguageOption(l.Id, l.Name))
-        .ToList();
-
-    defaultLanguage = languages.FirstOrDefault()?.Code ?? "en-US";
-
-    // --- Load Party for Edit ---
-    if (PartyId.HasValue)
+    protected override async Task OnInitializedAsync()
     {
-        var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
-        if (party != null)
-        {
-            model = new CreatePartyCommand
-            {
-                Type = party.Type,
-                Roles = party.Roles,
-                Email = party.Email,
-                Phone = party.Phone,
-                Mobile = party.Mobile,
-                NationalId = party.NationalId,
-                BirthDate = party.BirthDate,
-                IsActive = party.IsActive,
+        var langList = await SettingsService.GetLanguagesAsync();
+        languages = langList.Items.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
+        defaultLanguage = languages.FirstOrDefault()?.Code ?? "en-US";
 
-                Addresses = party.Addresses?
-                    .Select(a => new AddAddressCommand
+        if (PartyId.HasValue)
+        {
+            var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
+            if (party != null)
+            {
+                model = new CreatePartyCommand
+                {
+                    Type = party.Type,
+                    Roles = party.Roles,
+                    Email = party.Email,
+                    Phone = party.Phone,
+                    Mobile = party.Mobile,
+                    NationalId = party.NationalId,
+                    BirthDate = party.BirthDate,
+                    IsActive = party.IsActive,
+                    Addresses = party.Addresses?.Select(a => new AddAddressCommand
                     {
                         Id = a.Id,
                         City = a.City,
@@ -61,11 +52,8 @@ protected override async Task OnInitializedAsync()
                         PostalCode = a.PostalCode,
                         CountryCode = a.CountryCode,
                         IsPrimary = a.IsPrimary
-                    }).ToList()
-                    ?? new List<AddAddressCommand>(),
-
-                Localizations = party.Localizations?
-                    .Select(l => new UpsertLocalizationCommand
+                    }).ToList() ?? new List<AddAddressCommand>(),
+                    Localizations = party.Localizations?.Select(l => new UpsertLocalizationCommand
                     {
                         Id = l.Id,
                         LanguageCode = l.LanguageCode,
@@ -73,21 +61,19 @@ protected override async Task OnInitializedAsync()
                         LegalName = l.LegalName,
                         FirstName = l.FirstName,
                         LastName = l.LastName
-                    }).ToList()
-                    ?? new List<UpsertLocalizationCommand>()
-            };
+                    }).ToList() ?? new List<UpsertLocalizationCommand>()
+                };
 
-            // Fill Dictionaries
-            foreach (var loc in model.Localizations)
-            {
-                displayNameDict[loc.LanguageCode] = loc.DisplayName;
-                legalNameDict[loc.LanguageCode] = loc.LegalName;
-                firstNameDict[loc.LanguageCode] = loc.FirstName;
-                lastNameDict[loc.LanguageCode] = loc.LastName;
+                foreach (var loc in model.Localizations)
+                {
+                    displayNameDict[loc.LanguageCode] = loc.DisplayName;
+                    legalNameDict[loc.LanguageCode] = loc.LegalName;
+                    firstNameDict[loc.LanguageCode] = loc.FirstName;
+                    lastNameDict[loc.LanguageCode] = loc.LastName;
+                }
             }
         }
     }
-}
 
     private async Task OnAddressesChanged(List<AddAddressCommand> addresses)
     {
@@ -133,7 +119,7 @@ protected override async Task OnInitializedAsync()
             });
 
             if (success)
-                MudDialog.Close(DialogResult.Ok(true));
+                Snackbar.Add("Party updated successfully.", Severity.Success);
             else
                 Snackbar.Add("Error updating party.", Severity.Error);
         }
@@ -141,9 +127,13 @@ protected override async Task OnInitializedAsync()
         {
             var newId = await PartyService.CreatePartyAsync(model);
             if (newId != null)
-                MudDialog.Close(DialogResult.Ok(true));
+                Snackbar.Add("Party created successfully.", Severity.Success);
         }
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void Cancel()
+    {
+        // Reset form or navigate away
+    }
 }
+
