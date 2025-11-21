@@ -23,10 +23,10 @@ namespace OnlineShop.Shared.Components.Parties.Dialogs
 
         protected override async Task OnInitializedAsync()
         {
-            languages  = (await SettingsService.GetLanguagesAsync()).Items.ToList(); ;
+            languages  = (await SettingsService.GetLanguagesAsync()).Items.ToList() ;
 
-
-            lang ??= languages.FirstOrDefault()?.Id ?? "en-US";
+            lang = null;
+           // lang ??= languages.FirstOrDefault()?.Id ?? "en-US";
         }
 
         private void Cancel() => MudDialog.Cancel();

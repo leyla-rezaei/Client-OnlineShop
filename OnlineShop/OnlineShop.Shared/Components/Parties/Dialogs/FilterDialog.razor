@@ -32,6 +32,7 @@
                 </MudSelect>
 
                 <MudSelect T="string" Label="Language" @bind-Value="lang" Dense>
+                        <MudSelectItem T="string?" Value="@((string?)null)">All</MudSelectItem>
                     @foreach (var lang in languages)
                     {
                         <MudSelectItem Value="@lang.Id">@lang.Name</MudSelectItem>
