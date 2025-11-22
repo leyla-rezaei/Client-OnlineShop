@@ -7,21 +7,31 @@
 <MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
 
 <MudGrid Class="mb-4" AlignItems="Center">
-    <MudItem xs="12" sm="6">
-        <!-- دکمه فیلتر مودال -->
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OpenFilterDialog" StartIcon="@Icons.Material.Filled.FilterList">
+
+    <!-- Left: Filter , Clear Filters -->
+    <MudItem xs="12" sm="6" Class="d-flex gap-2">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                   OnClick="OpenFilterDialog" StartIcon="@Icons.Material.Filled.FilterList"
+                   Style="min-width:120px;">
             Filter
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                   OnClick="ClearAllFilters" StartIcon="@Icons.Material.Filled.ClearAll"
+                   Style="min-width:120px;">
+            Clear Filters
         </MudButton>
     </MudItem>
 
-    <MudItem xs="12" sm="6" Class="d-flex justify-content-end">
-        <!-- دکمه Add Party -->
-        <MudPaper Class="pa-2" Style="background-color:#f5f5f5; border-radius:8px;">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@AddParty">
-                Add Party
-            </MudButton>
-        </MudPaper>
+    <!-- Right: Add Party -->
+    <MudItem xs="12" sm="6" Class="d-flex justify-end">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@AddParty"
+                   Style="min-width:120px;">
+            Add Party
+        </MudButton>
     </MudItem>
+
 </MudGrid>
 
 <MudTable Items="parties" Dense Hover="true" Striped="true" Bordered="true" Class="mt-2">
@@ -31,7 +41,6 @@
         <MudTh>Active</MudTh>
         <MudTh>Actions</MudTh>
     </HeaderContent>
-
     <RowTemplate>
         <MudTd>@context.Type</MudTd>
         <MudTd>
@@ -47,10 +56,8 @@
             </MudChip>
         </MudTd>
         <MudTd>
-            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
-                           OnClick="@(() => EditParty(context.Id))" />
-            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
-                           OnClick="@(() => ArchiveParty(context.Id))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => EditParty(context.Id))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => ArchiveParty(context.Id))" />
         </MudTd>
     </RowTemplate>
 </MudTable>

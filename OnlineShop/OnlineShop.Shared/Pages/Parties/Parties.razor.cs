@@ -11,7 +11,6 @@ namespace OnlineShop.Shared.Pages.Parties
     public partial class Parties
     {
         [Inject] private PartyService PartyService { get; set; }
-        [Inject] private ISnackbar Snackbar { get; set; }
         [Inject] private IDialogService DialogService { get; set; }
 
         private List<PartyListItemDto> parties = new();
@@ -63,7 +62,7 @@ namespace OnlineShop.Shared.Pages.Parties
         {
             bool? confirm = await DialogService.ShowMessageBox(
                 "Confirm Archive",
-                "Are you sure you want to archive this party?",
+                "Are you sure you want to delete this party?",
                 yesText: "Archive",
                 cancelText: "Cancel"
             );
@@ -73,7 +72,6 @@ namespace OnlineShop.Shared.Pages.Parties
             var success = await PartyService.ArchivePartyAsync(id);
             if (success)
             {
-                Snackbar.Add("Party archived successfully", Severity.Success);
                 await LoadPartiesAsync();
             }
         }
@@ -81,13 +79,13 @@ namespace OnlineShop.Shared.Pages.Parties
         private async Task OpenFilterDialog()
         {
             var parameters = new DialogParameters
-        {
-            { "Term", term },
-            { "SelectedType", selectedType },
-            { "SelectedRole", selectedRole },
-            { "IsActive", isActive },
-            { "Lang", lang }
-        };
+            {
+                { "Term", term },
+                { "SelectedType", selectedType },
+                { "SelectedRole", selectedRole },
+                { "IsActive", isActive },
+                { "Lang", lang }
+            };
 
             var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
             var dialog = await DialogService.ShowAsync<FilterDialog>("Filter Parties", parameters, options);
@@ -100,18 +98,24 @@ namespace OnlineShop.Shared.Pages.Parties
                 {
                     term = data.TryGetValue("Term", out var t) ? Convert.ToString(t) ?? string.Empty : string.Empty;
                     selectedType = data.TryGetValue("SelectedType", out var st) && st is PartyType pt ? (PartyType?)pt : null;
-
                     selectedRole = data.TryGetValue("SelectedRole", out var sr) && sr is PartyRole pr ? (PartyRole?)pr : null;
-
                     isActive = data.TryGetValue("IsActive", out var ia) && ia is bool b ? (bool?)b : null;
-
                     lang = data.TryGetValue("Lang", out var l) ? Convert.ToString(l) ?? "en-US" : "en-US";
-
                 }
 
                 await LoadPartiesAsync();
             }
+        }
 
+        private async Task ClearAllFilters()
+        {
+            term = string.Empty;
+            selectedType = null;
+            selectedRole = null;
+            isActive = null;
+            lang = "en-US";
+
+            await LoadPartiesAsync();
         }
     }
 }

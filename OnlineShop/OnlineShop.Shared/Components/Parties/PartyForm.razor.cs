@@ -10,6 +10,8 @@ namespace OnlineShop.Shared.Components.Parties;
 public partial class PartyForm
 {
     [Parameter] public Guid? PartyId { get; set; }
+    [Parameter] public EventCallback<bool> FormClosed { get; set; }
+
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private PartyService PartyService { get; set; } = default!;
     [Inject] private SettingsService SettingsService { get; set; } = default!;
@@ -23,20 +25,17 @@ public partial class PartyForm
     private Dictionary<string, string> firstNameDict = new();
     private Dictionary<string, string> lastNameDict = new();
 
+    private string selectedLanguage;
+
     protected override async Task OnInitializedAsync()
     {
-        // Load languages
         var langList = await SettingsService.GetLanguagesAsync();
         languages = langList.Items.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
-        defaultLanguage = languages.FirstOrDefault()?.Code ?? "en-US";
+        selectedLanguage = languages.FirstOrDefault()?.Code ?? "en-US";
+        defaultLanguage = selectedLanguage;
 
-        // Set PartyType default if new
-        if (!PartyId.HasValue)
-        {
-            model.Type = Enum.GetValues<PartyType>().Cast<PartyType>().First();
-        }
+        if (!PartyId.HasValue) model.Type = Enum.GetValues<PartyType>().Cast<PartyType>().First();
 
-        // Load existing party
         if (PartyId.HasValue)
         {
             var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
@@ -71,12 +70,9 @@ public partial class PartyForm
                     LastName = l.LastName
                 }).ToList() ?? new List<UpsertLocalizationCommand>();
 
-                // Fill dictionaries safely
                 foreach (var loc in model.Localizations)
                 {
-                    if (string.IsNullOrWhiteSpace(loc.LanguageCode))
-                        continue;
-
+                    if (string.IsNullOrWhiteSpace(loc.LanguageCode)) continue;
                     displayNameDict[loc.LanguageCode] = loc.DisplayName ?? string.Empty;
                     legalNameDict[loc.LanguageCode] = loc.LegalName ?? string.Empty;
                     firstNameDict[loc.LanguageCode] = loc.FirstName ?? string.Empty;
@@ -84,27 +80,32 @@ public partial class PartyForm
                 }
             }
         }
+
+        if (!model.Addresses.Any()) model.Addresses.Add(new AddAddressCommand());
+
+        // Initialize empty entries for all languages if not exist
+        foreach (var lang in languages)
+        {
+            if (!displayNameDict.ContainsKey(lang.Code)) displayNameDict[lang.Code] = string.Empty;
+            if (!legalNameDict.ContainsKey(lang.Code)) legalNameDict[lang.Code] = string.Empty;
+            if (!firstNameDict.ContainsKey(lang.Code)) firstNameDict[lang.Code] = string.Empty;
+            if (!lastNameDict.ContainsKey(lang.Code)) lastNameDict[lang.Code] = string.Empty;
+        }
     }
 
-    private async Task OnAddressesChanged(List<AddAddressCommand> addresses)
-    {
-        model.Addresses = addresses;
-    }
+    private void AddAddress() => model.Addresses.Add(new AddAddressCommand());
+    private void RemoveAddress(int index) { if (index >= 0 && index < model.Addresses.Count) model.Addresses.RemoveAt(index); }
 
     private async Task OnRoleChanged(PartyRole role, bool isChecked)
     {
-        if (isChecked)
-            model.Roles |= role;
-        else
-            model.Roles &= ~role;
-
+        if (isChecked) model.Roles |= role;
+        else model.Roles &= ~role;
         StateHasChanged();
         await Task.CompletedTask;
     }
 
     private async Task SaveAsync()
     {
-        // Prepare localizations
         model.Localizations = displayNameDict.Select(kvp => new UpsertLocalizationCommand
         {
             Id = Guid.NewGuid(),
@@ -115,9 +116,11 @@ public partial class PartyForm
             LastName = lastNameDict.ContainsKey(kvp.Key) ? lastNameDict[kvp.Key] : string.Empty
         }).ToList();
 
+        bool success;
+
         if (PartyId.HasValue)
         {
-            var success = await PartyService.UpdatePartyAsync(PartyId.Value, new UpdatePartyCommand
+            success = await PartyService.UpdatePartyAsync(PartyId.Value, new UpdatePartyCommand
             {
                 Roles = model.Roles,
                 Email = model.Email,
@@ -129,21 +132,26 @@ public partial class PartyForm
                 Localizations = model.Localizations,
                 Addresses = model.Addresses
             });
-
-            if (success)
-                Snackbar.Add("Party updated successfully.", Severity.Success);
-            else
-                Snackbar.Add("Error updating party.", Severity.Error);
         }
         else
         {
             var newId = await PartyService.CreatePartyAsync(model);
-            if (newId != null)
-                Snackbar.Add("Party created successfully.", Severity.Success);
+            success = newId != null;
+        }
+
+        if (success)
+        {
+            Snackbar.Add("Party saved successfully.", Severity.Success);
+            await FormClosed.InvokeAsync(true); 
+        }
+        else
+        {
+            Snackbar.Add("Error saving party.", Severity.Error);
         }
     }
 
     private void Cancel()
     {
+        FormClosed.InvokeAsync(false);
     }
 }

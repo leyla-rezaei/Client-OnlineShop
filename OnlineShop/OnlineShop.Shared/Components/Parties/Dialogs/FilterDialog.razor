@@ -1,24 +1,32 @@
 ﻿@using MudBlazor
 @using OnlineShop.Shared.Modules.Parties.Enums
 @using OnlineShop.Shared.Modules.Settings.Dto
-
 <MudDialog>
     <DialogContent>
         <MudPaper Class="pa-4" Style="min-width:300px;">
             <MudStack Spacing="2">
 
-                <MudTextField Label="Search term" @bind-Value="Term"
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Material.Filled.Search" />
+                <!-- Search Term , Clear Button -->
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                    <MudTextField Label="Search term" @bind-Value="Term"
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Class="flex-grow-1" />
+@*                     <MudButton Color="Color.Error" Variant="Variant.Outlined" Size="Size.Small" OnClick="ClearAllFilters">
+                        Clear
+                    </MudButton> *@
+                </MudStack>
 
+                <!-- Type -->
                 <MudSelect T="PartyType?" Label="Type" @bind-Value="SelectedType" Dense>
-                    <MudSelectItem T="PartyType?" Value="null">All</MudSelectItem>
+                    <MudSelectItem T="PartyType?" Value="@(null)">All</MudSelectItem>
                     <MudSelectItem T="PartyType?" Value="PartyType.Person">Person</MudSelectItem>
                     <MudSelectItem T="PartyType?" Value="PartyType.Organization">Organization</MudSelectItem>
                 </MudSelect>
 
+                <!-- Role -->
                 <MudSelect T="PartyRole?" Label="Role" @bind-Value="SelectedRole" Dense>
-                    <MudSelectItem T="PartyRole?" Value="null">All</MudSelectItem>
+                    <MudSelectItem T="PartyRole?" Value="@(null)">All</MudSelectItem>
                     <MudSelectItem T="PartyRole?" Value="PartyRole.Customer">Customer</MudSelectItem>
                     <MudSelectItem T="PartyRole?" Value="PartyRole.Supplier">Supplier</MudSelectItem>
                     <MudSelectItem T="PartyRole?" Value="PartyRole.Staff">Staff</MudSelectItem>
@@ -30,15 +38,14 @@
                     <MudSelectItem T="bool?" Value="@(true)">Active</MudSelectItem>
                     <MudSelectItem T="bool?" Value="@(false)">Inactive</MudSelectItem>
                 </MudSelect>
-
-                <MudSelect T="string" Label="Language" @bind-Value="lang" Dense>
-                        <MudSelectItem T="string?" Value="@((string?)null)">All</MudSelectItem>
+                <!-- Language -->
+                <MudSelect T="string" Label="Language" @bind-Value="Lang" Dense>
+                    <MudSelectItem T="string" Value="@((string?)null)">All</MudSelectItem>
                     @foreach (var lang in languages)
                     {
                         <MudSelectItem Value="@lang.Id">@lang.Name</MudSelectItem>
                     }
                 </MudSelect>
-
             </MudStack>
         </MudPaper>
     </DialogContent>
@@ -47,4 +54,5 @@
         <MudButton Color="Color.Primary" OnClick="Apply">Apply</MudButton>
     </DialogActions>
 </MudDialog>
+
 

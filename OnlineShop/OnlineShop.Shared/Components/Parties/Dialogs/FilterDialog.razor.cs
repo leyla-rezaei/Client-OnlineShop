@@ -3,7 +3,6 @@ using MudBlazor;
 using OnlineShop.Shared.Modules.Parties.Enums;
 using OnlineShop.Shared.Modules.Settings.Dto;
 using OnlineShop.Shared.Services;
-using System;
 
 namespace OnlineShop.Shared.Components.Parties.Dialogs
 {
@@ -17,51 +16,46 @@ namespace OnlineShop.Shared.Components.Parties.Dialogs
         [Parameter] public PartyType? SelectedType { get; set; }
         [Parameter] public PartyRole? SelectedRole { get; set; }
         [Parameter] public bool? IsActive { get; set; }
-        [Parameter] public string? lang { get; set; }
+        [Parameter] public string Lang { get; set; } 
 
         private List<LanguageResponseDto> languages = new();
 
+  
+
         protected override async Task OnInitializedAsync()
         {
-            languages  = (await SettingsService.GetLanguagesAsync()).Items.ToList() ;
-
-            lang = null;
-           // lang ??= languages.FirstOrDefault()?.Id ?? "en-US";
+            languages = (await SettingsService.GetLanguagesAsync()).Items.ToList();
         }
 
         private void Cancel() => MudDialog.Cancel();
 
         private void Apply()
         {
-            var parameters = new Dictionary<string, object>
+            MudDialog.Close(DialogResult.Ok(GetFilterParameters()));
+        }
+
+        //private void ClearAllFilters()
+        //{
+        //    Term = null;
+        //    SelectedType = null;
+        //    SelectedRole = null;
+        //    IsActive = null;
+        //    Lang = null;
+
+        //    // اعمال فوری پس از پاک کردن
+        //    MudDialog.Close(DialogResult.Ok(GetFilterParameters()));
+        //}
+
+        private Dictionary<string, object?> GetFilterParameters()
+        {
+            return new Dictionary<string, object?>
             {
                 { "Term", Term },
                 { "SelectedType", SelectedType },
                 { "SelectedRole", SelectedRole },
                 { "IsActive", IsActive },
-                { "Lang", lang }
+                { "Lang", Lang }
             };
-
-            MudDialog.Close(DialogResult.Ok(parameters));
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
