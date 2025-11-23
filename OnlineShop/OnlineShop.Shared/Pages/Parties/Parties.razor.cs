@@ -61,9 +61,9 @@ namespace OnlineShop.Shared.Pages.Parties
         private async Task ArchiveParty(Guid id)
         {
             bool? confirm = await DialogService.ShowMessageBox(
-                "Confirm Archive",
+                "Confirm delete",
                 "Are you sure you want to delete this party?",
-                yesText: "Archive",
+                yesText: "delete",
                 cancelText: "Cancel"
             );
 
