@@ -10,7 +10,6 @@ namespace OnlineShop.Shared.Components.Parties;
 public partial class PartyForm
 {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-
     [Parameter] public Guid? PartyId { get; set; }
     [Parameter] public EventCallback<bool> FormClosed { get; set; }
 
@@ -18,11 +17,15 @@ public partial class PartyForm
     [Inject] private PartyService PartyService { get; set; } = default!;
     [Inject] private SettingsService SettingsService { get; set; } = default!;
 
-    private CreatePartyCommand model = new();
+    private CreatePartyCommand model = new CreatePartyCommand
+    {
+        Type = PartyType.Person,
+        Addresses = new List<AddAddressCommand> { new() }
+    };
+
     private List<LanguageOption> languages = new();
     private string selectedLanguage = "en-US";
     private PartyRole selectedRole = PartyRole.None;
-    private record RoleOption(PartyRole Value, string Label);
 
     private Dictionary<string, string> displayNameDict = new();
     private Dictionary<string, string> legalNameDict = new();
@@ -39,7 +42,7 @@ public partial class PartyForm
 
         selectedLanguage = languages.First().Code;
 
-        // مقداردهی اولیه دیکشنری‌ها
+        // init dictionaries
         foreach (var lang in languages)
         {
             displayNameDict[lang.Code] = "";
@@ -53,17 +56,17 @@ public partial class PartyForm
             var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
             if (party != null)
             {
-                model = new CreatePartyCommand
-                {
-                    Type = party.Type,
-                    Email = party.Email,
-                    Phone = party.Phone,
-                    Mobile = party.Mobile,
-                    NationalId = party.NationalId,
-                    BirthDate = party.BirthDate,
-                    IsActive = party.IsActive,
-                    Roles = party.Roles,
-                    Addresses = party.Addresses.Select(a => new AddAddressCommand
+                model.Type = party.Type;
+                model.Email = party.Email;
+                model.Phone = party.Phone;
+                model.Mobile = party.Mobile;
+                model.NationalId = party.NationalId;
+                model.BirthDate = party.BirthDate;
+                model.IsActive = party.IsActive;
+                model.Roles = party.Roles;
+
+                model.Addresses = party.Addresses?.Any() == true
+                    ? party.Addresses.Select(a => new AddAddressCommand
                     {
                         Id = a.Id,
                         City = a.City,
@@ -71,19 +74,19 @@ public partial class PartyForm
                         PostalCode = a.PostalCode,
                         CountryCode = a.CountryCode,
                         IsPrimary = a.IsPrimary
-                    }).ToList(),
-                    Localizations = party.Localizations.Select(l => new UpsertLocalizationCommand
-                    {
-                        Id = l.Id,
-                        LanguageCode = l.LanguageCode,
-                        DisplayName = l.DisplayName,
-                        LegalName = l.LegalName,
-                        FirstName = l.FirstName,
-                        LastName = l.LastName
                     }).ToList()
-                };
+                    : new List<AddAddressCommand> { new() };
 
-                // مقداردهی دیکشنری‌های لوکالیزیشن
+                model.Localizations = party.Localizations?.Select(l => new UpsertLocalizationCommand
+                {
+                    Id = l.Id,
+                    LanguageCode = l.LanguageCode,
+                    DisplayName = l.DisplayName,
+                    LegalName = l.LegalName,
+                    FirstName = l.FirstName,
+                    LastName = l.LastName
+                }).ToList() ?? new List<UpsertLocalizationCommand>();
+
                 foreach (var loc in model.Localizations)
                 {
                     displayNameDict[loc.LanguageCode] = loc.DisplayName ?? "";
@@ -96,23 +99,40 @@ public partial class PartyForm
             }
         }
 
+        // ensure at least one address exists
         if (model.Addresses == null || !model.Addresses.Any())
             model.Addresses = new List<AddAddressCommand> { new() };
     }
 
-    private void AddAddress() => model.Addresses.Add(new AddAddressCommand());
-    private void RemoveAddress(int i) => model.Addresses.RemoveAt(i);
+    private void AddAddress()
+    {
+        model.Addresses.Add(new AddAddressCommand
+        {
+           
+            City = "",
+            AddressLine = "",
+            PostalCode = "",
+            CountryCode = "",
+        });
+    }
+
+    private void RemoveAddress(int index)
+    {
+        model.Addresses.RemoveAt(index);
+
+        // اگر هیچ آدرسی نماند، یکی جدید ایجاد کن
+        if (model.Addresses.Count == 0)
+            model.Addresses.Add(new AddAddressCommand());
+
+        StateHasChanged();
+    }
 
     private async Task OnRoleChanged(PartyRole role, bool isChecked)
     {
         if (isChecked)
-        {
             model.Roles |= role;
-        }
         else
-        {
             model.Roles &= ~role;
-        }
 
         StateHasChanged();
         await Task.CompletedTask;
@@ -159,6 +179,26 @@ public partial class PartyForm
         else
             Snackbar.Add("Error saving party.", Severity.Error);
     }
+    private Dictionary<string, string> GetLocalizationDict(string field) => field switch
+    {
+        "Display Name" => displayNameDict,
+        "Legal Name" => legalNameDict,
+        "First Name" => firstNameDict,
+        "Last Name" => lastNameDict,
+        _ => new Dictionary<string, string>()
+    };
+
+    private void OnLocalizationChanged(string field, Dictionary<string, string>? value)
+    {
+        switch (field)
+        {
+            case "Display Name": displayNameDict = value ?? new Dictionary<string, string>(); break;
+            case "Legal Name": legalNameDict = value ?? new Dictionary<string, string>(); break;
+            case "First Name": firstNameDict = value ?? new Dictionary<string, string>(); break;
+            case "Last Name": lastNameDict = value ?? new Dictionary<string, string>(); break;
+        }
+    }
+
 
     private void Cancel() => MudDialog.Cancel();
 }
