@@ -48,7 +48,7 @@
                         </MudItem>
 
                         <!-- Roles -->
-                        <MudItem xs="12">
+                        <MudGrid GutterSize="2">
                             @foreach (var role in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
                             {
                                 <MudItem xs="12" sm="6" md="4">
@@ -58,11 +58,13 @@
                                                  ValueChanged="@(async (bool isChecked) => await OnRoleChanged(role, isChecked))" />
                                 </MudItem>
                             }
-                            <MudText Typo="Typo.body2">
-                                Current Roles: @model.Roles
-                            </MudText>
-                        </MudItem>
 
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.body2">
+                                    Current Roles: @model.Roles
+                                </MudText>
+                            </MudItem>
+                        </MudGrid>
 
                         <!-- Multilingual fields -->
                         @foreach (var field in new[] { "Display Name", "Legal Name", "First Name", "Last Name" })
