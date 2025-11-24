@@ -58,7 +58,11 @@
                                                  ValueChanged="@(async (bool isChecked) => await OnRoleChanged(role, isChecked))" />
                                 </MudItem>
                             }
+                            <MudText Typo="Typo.body2">
+                                Current Roles: @model.Roles
+                            </MudText>
                         </MudItem>
+
 
                         <!-- Multilingual fields -->
                         @foreach (var field in new[] { "Display Name", "Legal Name", "First Name", "Last Name" })
