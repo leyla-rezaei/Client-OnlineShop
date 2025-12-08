@@ -1,4 +1,4 @@
-﻿@using MudBlazor
+﻿﻿@using MudBlazor
 @using OnlineShop.Shared.Modules.Parties.Dto
 
 <MudDialog>
@@ -16,33 +16,3 @@
     </DialogActions>
 </MudDialog>
 
-@code {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public AddAddressCommand? ExistingModel { get; set; }
-
-    private AddAddressCommand _model = new();
-    private MudForm _form = default!;
-
-    private async Task Save()
-    {
-        await _form.Validate();
-        if (!_form.IsValid)
-            return;
-
-        MudDialog.Close(DialogResult.Ok(_model));
-    }
-    
-
-    protected override void OnInitialized()
-    {
-        if (ExistingModel is not null)
-            _model = new AddAddressCommand
-            {
-                City = ExistingModel.City,
-                AddressLine = ExistingModel.AddressLine,
-                PostalCode = ExistingModel.PostalCode
-            };
-    }
-
-    private void Cancel() => MudDialog.Cancel();
-}

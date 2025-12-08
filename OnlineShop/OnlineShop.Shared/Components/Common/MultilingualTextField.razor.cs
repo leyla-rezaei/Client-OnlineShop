@@ -1,9 +1,9 @@
 ﻿using OnlineShop.Shared.Modules.Common;
-using OnlineShop.Shared.Services;
 using Microsoft.AspNetCore.Components;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
+using OnlineShop.Shared.Services.Common;
 
 namespace OnlineShop.Shared.Components.Common
 {

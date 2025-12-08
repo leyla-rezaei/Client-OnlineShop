@@ -2,7 +2,8 @@ using MudBlazor;
 using MudBlazor.Services;
 using OnlineShop.Shared.Config;
 using OnlineShop.Shared.Services;
-//using OnlineShop.Shared.Services.Products;
+using OnlineShop.Shared.Services.Common;
+using OnlineShop.Shared.Services.Products;
 using OnlineShop.Web.Components;
 using OnlineShop.Web.Services;
 
@@ -39,11 +40,15 @@ builder.Services.AddScoped(sp => new HttpClient
 // Add custom services
 builder.Services.AddScoped<HttpClientHelper>();
 builder.Services.AddScoped<LanguageSelectionCoordinator>();
+builder.Services.AddScoped<IFilterService, FilterService>();
+builder.Services.AddScoped<LanguageLookupProvider>();
+builder.Services.AddScoped<IFilterLookupProvider, LanguageLookupProvider>();
+
 
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddScoped<PartyService>();
 builder.Services.AddScoped<SettingsService>();
-//builder.Services.AddScoped<ProductService>();
+//builder.Services.AddScoped<ProductsService>();
 //builder.Services.AddScoped<ProductVariantsService>();
 //builder.Services.AddScoped<ProductMediaCategoriesService>();
 

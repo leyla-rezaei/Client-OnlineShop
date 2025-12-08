@@ -6,7 +6,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
-namespace OnlineShop.Shared.Services;
+namespace OnlineShop.Shared.Services.Common;
 
 public class HttpClientHelper
 {

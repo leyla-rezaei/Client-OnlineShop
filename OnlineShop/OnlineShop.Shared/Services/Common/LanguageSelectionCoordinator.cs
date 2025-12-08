@@ -1,4 +1,4 @@
-﻿namespace OnlineShop.Shared.Services
+﻿namespace OnlineShop.Shared.Services.Common
 {
     public sealed class LanguageSelectionCoordinator
     {

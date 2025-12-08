@@ -1,6 +1,7 @@
 ﻿using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
+using OnlineShop.Shared.Services.Common;
 using System.Net.Http.Json;
 
 namespace OnlineShop.Shared.Services;

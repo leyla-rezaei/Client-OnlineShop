@@ -1,0 +1,61 @@
+﻿@using MudBlazor
+@using OnlineShop.Shared.Components
+@using OnlineShop.Shared.Modules.Common
+@using static OnlineShop.Shared.Modules.Common.FilterModels
+
+
+<MudDialog>
+    <DialogContent>
+        <MudPaper Class="pa-3" Style="min-width:320px; max-width:520px;">
+            @foreach (var group in Fields.GroupBy(f => f.Section))
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-2 mb-1">@group.Key</MudText>
+                <MudGrid Gutter="3">
+                    @foreach (var f in group)
+                    {
+                        <MudItem xs="12" sm="6">
+                            @if (f.Type == FilterFieldType.Text)
+                            {
+                                <MudTextField Label="@f.Label"
+                                              @bind-Value="values[f.Key]"
+                                              Immediate="true"
+                                              Placeholder="@((f.DefaultValue as string) ?? "")" />
+                            }
+                            else if (f.Type == FilterFieldType.Bool)
+                            {
+                                <MudCheckBox T="bool?" @bind-Checked="boolValues[f.Key]">
+                                    @f.Label
+                                </MudCheckBox>
+                            }
+                            else if (f.Type == FilterFieldType.Date)
+                            {
+                                <MudDatePicker Label="@f.Label"
+                                               @bind-Date="dateValues[f.Key]" />
+                            }
+                            else if (f.Type == FilterFieldType.Select)
+                            {
+                                <MudSelect T="string"
+                                           Label="@f.Label"
+                                           @bind-Value="values[f.Key]"
+                                           Dense="true">
+                                    @foreach (var opt in f.Options)
+                                    {
+                                        <MudSelectItem Value="@opt.Value">@opt.Label</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            }
+                        </MudItem>
+                    }
+                </MudGrid>
+            }
+        </MudPaper>
+    </DialogContent>
+
+    <DialogActions>
+        <MudStack Row="true" Spacing="1" Justify="Justify.FlexEnd">
+            <MudButton Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
+            <MudButton Color="Color.Primary" OnClick="Apply">Apply</MudButton>
+        </MudStack>
+    </DialogActions>
+</MudDialog>
+
