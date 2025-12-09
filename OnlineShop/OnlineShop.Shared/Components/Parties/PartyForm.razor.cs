@@ -11,49 +11,55 @@ public partial class PartyForm
 {
     [Inject] PartyService PartyService { get; set; } = default!;
     [Inject] SettingsService SettingsService { get; set; } = default!;
-    [Inject] ISnackbar Snackbar { get; set; } = default!;
 
     [Parameter] public Guid? PartyId { get; set; }
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
-
     private CreatePartyCommand model = new();
     private List<LanguageResponseDto> availableLanguages = new();
-    private List<LanguageResponseDto> displayedLanguages = new();
     private string selectedLanguage = "en-US";
-    private bool isLoading = true;
 
+    // Dictionaries for MultilingualTextField
     private Dictionary<string, string> displayNameValues = new();
     private Dictionary<string, string> legalNameValues = new();
     private Dictionary<string, string> firstNameValues = new();
     private Dictionary<string, string> lastNameValues = new();
 
+    // All localizations
+    private Dictionary<string, UpsertLocalizationCommand> allLocalizations = new();
+
+    private bool isLoading = true;
+
     protected override async Task OnInitializedAsync()
     {
-        availableLanguages = (await SettingsService.GetLanguagesAsync()).Items
-                             .Where(l => !l.IsArchived)
-                             .ToList();
+        var langsResult = await SettingsService.GetLanguagesAsync();
+        availableLanguages = langsResult.Items?.Where(l => !l.IsArchived).ToList() ?? new List<LanguageResponseDto>();
+
+        if (!availableLanguages.Any())
+        {
+            isLoading = false;
+            return;
+        }
 
         if (!PartyId.HasValue)
         {
-           
-           //Create
-            selectedLanguage = availableLanguages.FirstOrDefault(l => l.Id == "en-US")?.Id
-                               ?? availableLanguages.FirstOrDefault()?.Id
-                               ?? "en-US";
-            var lang = availableLanguages.First(l => l.Id == selectedLanguage);
-            displayedLanguages.Add(lang);
+            // CREATE
+            var def = availableLanguages.FirstOrDefault(l => l.Id == "en-US") ?? availableLanguages.First();
+            selectedLanguage = def.Id;
 
-            displayNameValues[selectedLanguage] = "";
-            legalNameValues[selectedLanguage] = "";
-            firstNameValues[selectedLanguage] = "";
-            lastNameValues[selectedLanguage] = "";
+            displayedLanguageInit(def.Id);
 
-            model.Type = PartyType.Person;
+            model = new CreatePartyCommand
+            {
+                Type = PartyType.Person,
+                IsActive = true,
+                Addresses = new List<AddAddressCommand>(),
+                Localizations = new List<UpsertLocalizationCommand>()
+            };
         }
         else
         {
-            //Edit
+            // EDIT
             var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
             if (party != null)
             {
@@ -73,30 +79,57 @@ public partial class PartyForm
                     PostalCode = a.PostalCode,
                     CountryCode = a.CountryCode,
                     IsPrimary = a.IsPrimary
-                }).ToList() ?? new();
+                }).ToList() ?? new List<AddAddressCommand>();
 
-                //Available localizations
-                if (party.Localizations != null && party.Localizations.Any())
+                if (party.Localizations != null)
                 {
                     foreach (var loc in party.Localizations)
                     {
-                        var lang = availableLanguages.FirstOrDefault(l => l.Id == loc.LanguageCode);
-                        if (lang != null)
+                        allLocalizations[loc.LanguageCode] = new UpsertLocalizationCommand
                         {
-                            displayedLanguages.Add(lang);
-                            displayNameValues[lang.Id] = loc.DisplayName ?? "";
-                            legalNameValues[lang.Id] = loc.LegalName ?? "";
-                            firstNameValues[lang.Id] = loc.FirstName ?? "";
-                            lastNameValues[lang.Id] = loc.LastName ?? "";
-                        }
+                            Id = loc.Id,
+                            LanguageCode = loc.LanguageCode,
+                            DisplayName = loc.DisplayName ?? "",
+                            LegalName = loc.LegalName ?? "",
+                            FirstName = loc.FirstName ?? "",
+                            LastName = loc.LastName ?? ""
+                        };
                     }
-                    // Select the user's first language for editing
-                    selectedLanguage = displayedLanguages.First().Id;
+
+                    var firstLang = party.Localizations.FirstOrDefault()?.LanguageCode ?? "en-US";
+                    selectedLanguage = availableLanguages.Any(l => l.Id == firstLang) ? firstLang : availableLanguages.First().Id;
                 }
+                else
+                {
+                    selectedLanguage = availableLanguages.FirstOrDefault(l => l.Id == "en-US")?.Id ?? availableLanguages.First().Id;
+                }
+
+                displayedLanguageInit(selectedLanguage);
             }
         }
 
         isLoading = false;
+    }
+
+    private void displayedLanguageInit(string langCode)
+    {
+        if (!allLocalizations.ContainsKey(langCode))
+        {
+            allLocalizations[langCode] = new UpsertLocalizationCommand { LanguageCode = langCode };
+        }
+
+        var loc = allLocalizations[langCode];
+        displayNameValues[langCode] = loc.DisplayName;
+        legalNameValues[langCode] = loc.LegalName;
+        firstNameValues[langCode] = loc.FirstName;
+        lastNameValues[langCode] = loc.LastName;
+    }
+    private Task OnLanguageChanged(string newLang)
+    {
+        selectedLanguage = newLang;
+        displayedLanguageInit(newLang);
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     private Dictionary<string, string> GetLocalizationDict(string field) => field switch
@@ -112,10 +145,10 @@ public partial class PartyForm
     {
         switch (field)
         {
-            case "Display Name": displayNameValues = value; break;
-            case "Legal Name": legalNameValues = value; break;
-            case "First Name": firstNameValues = value; break;
-            case "Last Name": lastNameValues = value; break;
+            case "Display Name": displayNameValues = value ?? new Dictionary<string, string>(); break;
+            case "Legal Name": legalNameValues = value ?? new Dictionary<string, string>(); break;
+            case "First Name": firstNameValues = value ?? new Dictionary<string, string>(); break;
+            case "Last Name": lastNameValues = value ?? new Dictionary<string, string>(); break;
         }
     }
 
@@ -132,32 +165,22 @@ public partial class PartyForm
         await Task.CompletedTask;
     }
 
+    private void UpdateSelectedLanguageValues()
+    {
+        allLocalizations[selectedLanguage] = new UpsertLocalizationCommand
+        {
+            LanguageCode = selectedLanguage,
+            DisplayName = displayNameValues.GetValueOrDefault(selectedLanguage, ""),
+            LegalName = legalNameValues.GetValueOrDefault(selectedLanguage, ""),
+            FirstName = firstNameValues.GetValueOrDefault(selectedLanguage, ""),
+            LastName = lastNameValues.GetValueOrDefault(selectedLanguage, "")
+        };
+    }
+
     private async Task SaveAsync()
     {
-        //Preparing localizations
-        var updatedLocalizations = new List<UpsertLocalizationCommand>
-        {
-            new()
-            {
-                LanguageCode = selectedLanguage,
-                DisplayName = displayNameValues.GetValueOrDefault(selectedLanguage, ""),
-                LegalName = legalNameValues.GetValueOrDefault(selectedLanguage, ""),
-                FirstName = firstNameValues.GetValueOrDefault(selectedLanguage, ""),
-                LastName = lastNameValues.GetValueOrDefault(selectedLanguage, "")
-            }
-        };
-
-        // Keep other languages ​​as they were before
-        if (model.Localizations != null)
-        {
-            foreach (var loc in model.Localizations)
-            {
-                if (loc.LanguageCode != selectedLanguage)
-                    updatedLocalizations.Add(loc);
-            }
-        }
-
-        model.Localizations = updatedLocalizations;
+        UpdateSelectedLanguageValues();
+        model.Localizations = allLocalizations.Values.ToList();
 
         if (PartyId.HasValue)
         {
@@ -174,17 +197,13 @@ public partial class PartyForm
                 Addresses = model.Addresses
             };
 
-            var success = await PartyService.UpdatePartyAsync(PartyId.Value, updateModel);
-            if (success)
-                MudDialog.Close(DialogResult.Ok(true));
-            //else
-            //    Snackbar.Add("Error updating party.", Severity.Error);
+            var ok = await PartyService.UpdatePartyAsync(PartyId.Value, updateModel);
+            if (ok) MudDialog.Close(DialogResult.Ok(true));
         }
         else
         {
             var newId = await PartyService.CreatePartyAsync(model);
-            if (newId != null)
-                MudDialog.Close(DialogResult.Ok(true));
+            if (newId != null) MudDialog.Close(DialogResult.Ok(true));
         }
     }
 
