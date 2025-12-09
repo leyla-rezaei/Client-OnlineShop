@@ -65,10 +65,6 @@ namespace OnlineShop.Shared.Components.Common
         [Parameter]
         public Variant Variant { get; set; } = Variant.Outlined;
 
-
-        [Parameter] public int? MaxLength { get; set; }
-
-        private int EffectiveMaxLength => MaxLength ?? 50; 
         // --- Private state ---
 
         private string? _selectedLanguage;

@@ -1,75 +1,163 @@
-﻿﻿@using MudBlazor
+﻿@using MudBlazor
 @using OnlineShop.Shared.Components.Common
 @using OnlineShop.Shared.Modules.Common
 @using OnlineShop.Shared.Modules.Parties.Dto
 @using OnlineShop.Shared.Modules.Parties.Enums
-@using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Modules.Settings.Dto
 
-<MudPaper Class="p-6 rounded-2xl shadow-lg bg-surface">
-    <MudTabs Rounded="true" KeepPanelsAlive="true">
-        <!-- General Information -->
-        <MudTabPanel Text="General Information">
-            <MudCard Class="p-4 rounded-xl shadow-sm">
-                <MudCardContent>
-                    <MudForm>
-                        <MudSelect T="PartyType" Label="Party Type" @bind-Value="model.Type" Required="true">
-                            @foreach (var type in Enum.GetValues<PartyType>())
+<MudPaper Class="rounded-2xl shadow-lg bg-surface"
+          Style="
+                width:1100px;
+                min-height:750px;
+                padding:32px;
+                margin:auto;
+                box-sizing:border-box;">
+
+    @if (isLoading)
+    {
+        <MudSkeleton Height="500px" Width="100%" />
+    }
+    else
+    {
+        <MudForm>
+
+            <MudGrid GutterSize="24px">
+
+                <!-- Party Type -->
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="PartyType" Label="Party Type"
+                               @bind-Value="model.Type"
+                               Required="true"
+                               Margin="Margin.Dense"
+                               Variant="Variant.Outlined">
+                        @foreach (var type in Enum.GetValues<PartyType>())
+                        {
+                            <MudSelectItem Value="@type">@type</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <!-- Email -->
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string" Label="Email"
+                                  @bind-Value="model.Email"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+
+                <!-- Phone -->
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string" Label="Phone"
+                                  @bind-Value="model.Phone"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+
+                <!-- Mobile -->
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string" Label="Mobile"
+                                  @bind-Value="model.Mobile"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+
+                <!-- National ID -->
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string" Label="National ID"
+                                  @bind-Value="model.NationalId"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+
+                <!-- Birth Date -->
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="Birth Date"
+                                   @bind-Date="model.BirthDate"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined" />
+                </MudItem>
+
+                <!-- Roles -->
+                <MudItem xs="12">
+                    <MudStack Row="true" Spacing="2">
+                        @foreach (var role in Enum.GetValues<PartyRole>()
+                                            .Where(r => r != PartyRole.None))
+                        {
+                            <MudCheckBox Label="@role.ToString()"
+                                         Color="Color.Primary"
+                                         Value="@model.Roles.HasFlag(role)"
+                                         ValueChanged="@(async (bool isChecked) =>
+                                                                                     await OnRoleChanged(role, isChecked))" />
+                                        }
+                    </MudStack>
+
+                    <MudText Typo="Typo.body2">
+                        Current Roles: @model.Roles
+                    </MudText>
+                </MudItem>
+
+                <!-- Is Active -->
+                <MudItem xs="12">
+                    <MudSwitch @bind-Value="model.IsActive" Color="Color.Primary">
+                        @(model.IsActive ? "Active" : "Inactive")
+                    </MudSwitch>
+                </MudItem>
+
+                <!-- Language Selection: Only on Create -->
+                @if (!PartyId.HasValue)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="string"
+                                   Label="Select Language"
+                                   @bind-Value="selectedLanguage"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined">
+                            @foreach (var lang in availableLanguages)
                             {
-                                <MudSelectItem Value="@type">@type</MudSelectItem>
+                                <MudSelectItem Value="@lang.Id">@lang.Name</MudSelectItem>
                             }
                         </MudSelect>
+                    </MudItem>
+                }
 
-                        <MudTextField T="string" Label="Email" @bind-Value="model.Email" />
-                        <MudTextField T="string" Label="Phone" @bind-Value="model.Phone" />
-                        <MudTextField T="string" Label="Mobile" @bind-Value="model.Mobile" />
-                        <MudTextField T="string" Label="National ID" @bind-Value="model.NationalId" />
-                        <MudDatePicker Label="Birth Date" @bind-Date="model.BirthDate" />
+                <!-- Multilingual fields -->
+                @foreach (var field in new[] { "Display Name", "Legal Name", "First Name", "Last Name" })
+                {
+                    <MudItem xs="12">
+                        <MultilingualTextField Label="@field"
+                                               Languages="@(displayedLanguages.Select(l => new LanguageOption(l.Id, l.Name)).ToList())"
+                                               DefaultLanguage="selectedLanguage"
+                                               Value="@GetLocalizationDict(field)"
+                                               ValueChanged="@(v => OnLocalizationChanged(field, v))" />
+                    </MudItem>
+                }
 
-                        @foreach (var role in Enum.GetValues<PartyRole>().Where(r => r != PartyRole.None))
-                        {
-                            <MudItem xs="12" sm="6" md="4">
-                                <MudCheckBox Color="Color.Primary"
-                                             Label="@role.ToString()"
-                                             Value="@model.Roles.HasFlag(role)"
-                                             ValueChanged="@(async (bool isChecked) => await OnRoleChanged(role, isChecked))" />
-                            </MudItem>
-                        }
+                <!-- Addresses -->
+                <MudItem xs="12">
+                    <AddressForm PartyId="@PartyId.GetValueOrDefault()"
+                                 Addresses="@model.Addresses"
+                                 OnAddressesChanged="OnAddressesChanged" />
+                </MudItem>
 
-                        <MudSwitch @bind-Value="model.IsActive" Color="Color.Primary"> @(model.IsActive ? "Active" : "Inactive")</MudSwitch>
+                <!-- Save / Cancel -->
+                <MudItem xs="12">
+                    <MudStack Row="true" Spacing="2">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Filled"
+                                   OnClick="SaveAsync">
+                            Save
+                        </MudButton>
 
+                        <MudButton Color="Color.Secondary"
+                                   Variant="Variant.Outlined"
+                                   OnClick="Cancel">
+                            Cancel
+                        </MudButton>
+                    </MudStack>
+                </MudItem>
 
-                        <MudText Typo="Typo.body2">
-                            Current Roles: @model.Roles
-                        </MudText>
-                          <!-- Multilingual fields -->
-                        @foreach (var field in new[] { "Display Name", "Legal Name", "First Name", "Last Name" })
-                        {
-                            <MudItem xs="12" sm="6" md="4">
-                                <MultilingualTextField Label="@field"
-                                                       Languages="languages"
-                                                       DefaultLanguage="@selectedLanguage"
-                                                       Value="@GetLocalizationDict(field)"
-                                                       ValueChanged="@(v => OnLocalizationChanged(field, v))" />
+            </MudGrid>
+        </MudForm>
+    }
 
-                            </MudItem>
-                        }
-
-                    </MudForm>
-                </MudCardContent>
-            </MudCard>
-        </MudTabPanel>
-
-        <!-- Addresses -->
-        <MudTabPanel Text="Addresses">
-            <AddressForm PartyId="@PartyId.GetValueOrDefault()"
-                         Addresses="@model.Addresses"
-                         OnAddressesChanged="OnAddressesChanged" />
-        </MudTabPanel>
-    </MudTabs>
-
-    <MudStack Row="true" Spacing="2" Class="mt-3">
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Save</MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
-    </MudStack>
 </MudPaper>
-
