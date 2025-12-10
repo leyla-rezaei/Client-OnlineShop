@@ -3,8 +3,8 @@ using MudBlazor;
 using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
-using OnlineShop.Shared.Services;
 using OnlineShop.Shared.Modules.Parties.ViewModels;
+using OnlineShop.Shared.Services;
 using OnlineShop.Shared.Services.Common;
 
 namespace OnlineShop.Shared.Components.Parties
@@ -23,8 +23,9 @@ namespace OnlineShop.Shared.Components.Parties
         private bool isLoading = true;
         private MudForm? formRef;
 
+        // لیست زبان‌ها از کلیدهای Localizations استخراج می‌شود
         private IReadOnlyList<LanguageOption> LanguageOptions =>
-            vm.AvailableLanguages.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
+            vm.Localizations.Keys.Select(code => new LanguageOption(code, code)).ToList();
 
         protected override async Task OnInitializedAsync()
         {
@@ -32,7 +33,13 @@ namespace OnlineShop.Shared.Components.Parties
             vm.StateChanged += StateHasChanged;
 
             var langs = await SettingsService.GetLanguagesAsync();
-            await vm.InitializeAsync(langs.Items);
+            var languageOptions = langs.Items.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
+
+            // مقداردهی اولیه به ViewModel
+            await vm.InitializeAsync(languageOptions);
+
+            // پیش‌فرض زبان برای فرم
+            vm.SelectedLanguage = "en-US";
 
             if (!PartyId.HasValue)
             {
@@ -75,13 +82,13 @@ namespace OnlineShop.Shared.Components.Parties
                 IsPrimary = a.IsPrimary
             }).ToList();
 
+            // اعمال مقادیر لوکالیزیشن با استفاده از دیکشنری‌های ViewModel
             foreach (var loc in party.Localizations)
             {
-                vm.SetDisplayName(loc.LanguageCode, loc.DisplayName);
-                vm.SetLegalName(loc.LanguageCode, loc.LegalName);
-                vm.SetFirstName(loc.LanguageCode, loc.FirstName);
-                vm.SetLastName(loc.LanguageCode, loc.LastName);
-
+                vm.DisplayNameDict[loc.LanguageCode] = loc.DisplayName ?? "";
+                vm.LegalNameDict[loc.LanguageCode] = loc.LegalName ?? "";
+                vm.FirstNameDict[loc.LanguageCode] = loc.FirstName ?? "";
+                vm.LastNameDict[loc.LanguageCode] = loc.LastName ?? "";
             }
         }
 
@@ -104,7 +111,9 @@ namespace OnlineShop.Shared.Components.Parties
                     Addresses = model.Addresses
                 });
 
-                if (ok) MudDialog.Close(DialogResult.Ok(true));
+                if (ok)
+                    MudDialog.Close(DialogResult.Ok(true));
+
                 return;
             }
 

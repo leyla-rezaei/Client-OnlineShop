@@ -19,6 +19,8 @@ namespace OnlineShop.Shared.Components.Common
 
         [Parameter] public Dictionary<string, string>? Value { get; set; }
 
+        [Parameter] public EventCallback<(string Culture, string? Value)> OnValueChanged { get; set; }
+
         [Parameter]
         public EventCallback<Dictionary<string, string>?> ValueChanged { get; set; }
 
@@ -131,6 +133,7 @@ namespace OnlineShop.Shared.Components.Common
             await PersistCurrentTextAsync();
         }
 
+
         private async Task PersistCurrentTextAsync()
         {
             if (_selectedLanguage is null)
@@ -139,13 +142,14 @@ namespace OnlineShop.Shared.Components.Common
             if (Value is null)
                 Value = new Dictionary<string, string>();
 
-            // مقدار زبان فعلی رو در دیکشنری ذخیره کن
             Value[_selectedLanguage] = _currentText ?? string.Empty;
 
             if (ValueChanged.HasDelegate)
-            {
                 await ValueChanged.InvokeAsync(Value);
-            }
+
+            if (OnValueChanged.HasDelegate)
+                await OnValueChanged.InvokeAsync((_selectedLanguage!, _currentText));
         }
+
     }
 }

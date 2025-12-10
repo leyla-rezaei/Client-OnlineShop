@@ -1,89 +1,103 @@
-﻿using OnlineShop.Shared.Modules.Parties.Dto;
-using OnlineShop.Shared.Modules.Settings.Dto;
+﻿using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Services.Common;
 
-namespace OnlineShop.Shared.Modules.Common
+public abstract class LocalizableViewModelBase<TLocalization> : IDisposable
 {
-        public abstract class LocalizableViewModelBase<TLocalization> : IDisposable
-            where TLocalization : UpsertLocalizationCommand, new()
+    private readonly Dictionary<string, TLocalization> _localizations = new();
+    private string? _selectedLanguage;
+
+    protected readonly LanguageSelectionCoordinator LanguageCoordinator;
+
+    public event Action? StateChanged;
+
+    public string SelectedLanguage
+    {
+        get => _selectedLanguage ?? LanguageCoordinator.CurrentLanguage ?? "en-US";
+        set => _selectedLanguage = value;
+    }
+
+    protected LocalizableViewModelBase(LanguageSelectionCoordinator coordinator)
+    {
+        LanguageCoordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
+        LanguageCoordinator.LanguageChanged += OnExternalLanguageChanged;
+    }
+
+    protected abstract TLocalization CreateEmptyLocalization(string language);
+
+    public IReadOnlyDictionary<string, TLocalization> Localizations => _localizations;
+
+    protected Dictionary<string, string> ExtractField(Func<TLocalization, string> getter)
+    {
+        return _localizations.ToDictionary(kv => kv.Key, kv => getter(kv.Value));
+    }
+
+    public void ApplyFieldImmutable(Dictionary<string, string> values, Func<TLocalization, string, TLocalization> setter)
+    {
+        foreach (var kv in values)
         {
-        public List<LanguageResponseDto> AvailableLanguages { get; private set; } = new();
-        public string SelectedLanguage { get; private set; } = "en-US";
-
-            protected Dictionary<string, TLocalization> Localizations { get; private set; } = new();
-
-            protected readonly LanguageSelectionCoordinator Coordinator;
-
-            public event Action? StateChanged;
-
-            protected LocalizableViewModelBase(LanguageSelectionCoordinator coordinator)
+            if (_localizations.TryGetValue(kv.Key, out var existing))
             {
-                Coordinator = coordinator;
-                Coordinator.LanguageChanged += OnCoordinatorLanguageChanged;
+                _localizations[kv.Key] = setter(existing, kv.Value);
             }
-
-            public async Task InitializeAsync(IEnumerable<LanguageResponseDto> langs)
+            else
             {
-                AvailableLanguages = langs.Where(l => !l.IsArchived).ToList();
-
-                if (!AvailableLanguages.Any())
-                    return;
-
-                SelectedLanguage = AvailableLanguages.FirstOrDefault(l => l.Id == "en-US")?.Id
-                                   ?? AvailableLanguages.First().Id;
-
-                foreach (var lang in AvailableLanguages)
-                    Localizations.TryAdd(lang.Id, new TLocalization { LanguageCode = lang.Id });
-
-                await Coordinator.SetLanguageAsync(SelectedLanguage);
+                _localizations[kv.Key] = setter(CreateEmptyLocalization(kv.Key), kv.Value);
             }
+        }
 
-            protected Dictionary<string, string> ExtractField(Func<TLocalization, string?> selector)
-            {
-                return Localizations.ToDictionary(k => k.Key, v => selector(v.Value) ?? "");
-            }
+        StateChanged?.Invoke();
+    }
 
-            protected void ApplyField(Dictionary<string, string>? dict, Action<TLocalization, string> setter)
-            {
-                if (dict == null) return;
+    public TLocalization GetLocalization(string language)
+    {
+        if (!_localizations.TryGetValue(language, out var loc))
+        {
+            loc = CreateEmptyLocalization(language);
+            _localizations[language] = loc;
+        }
+        return loc;
+    }
 
-                foreach (var kv in dict)
-                {
-                    if (!Localizations.TryGetValue(kv.Key, out var loc))
-                    {
-                        loc = new TLocalization { LanguageCode = kv.Key };
-                        Localizations[kv.Key] = loc;
-                    }
-
-                    setter(loc, kv.Value ?? "");
-                }
-            }
-
-            public IEnumerable<TLocalization> GetValues() => Localizations.Values;
-
-            public async Task SetLanguageAsync(string lang)
-            {
-                if (string.IsNullOrWhiteSpace(lang))
-                    return;
-
-                SelectedLanguage = lang;
-                await Coordinator.SetLanguageAsync(lang);
-                StateChanged?.Invoke();
-            }
-
-            private void OnCoordinatorLanguageChanged(string lang)
-            {
-                if (SelectedLanguage != lang)
-                {
-                    SelectedLanguage = lang;
-                    StateChanged?.Invoke();
-                }
-            }
-
-            public void Dispose()
-            {
-                Coordinator.LanguageChanged -= OnCoordinatorLanguageChanged;
-            }
+    public void RemoveLocalization(string language)
+    {
+        if (_localizations.ContainsKey(language))
+        {
+            _localizations.Remove(language);
+            StateChanged?.Invoke();
         }
     }
 
+    public Task InitializeAsync(IEnumerable<LanguageOption> languages)
+    {
+        foreach (var lang in languages)
+        {
+            if (!_localizations.ContainsKey(lang.Code))
+            {
+                _localizations[lang.Code] = CreateEmptyLocalization(lang.Code);
+            }
+        }
+
+        StateChanged?.Invoke();
+        return Task.CompletedTask;
+    }
+
+    protected virtual void OnExternalLanguageChanged(string language)
+    {
+        StateChanged?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        LanguageCoordinator.LanguageChanged -= OnExternalLanguageChanged;
+    }
+
+    /// <summary>
+    /// این متد اضافه شده تا کلاس فرزند بتواند یک Localization را بروزرسانی کند
+    /// بدون نیاز به دسترسی مستقیم به _localizations
+    /// </summary>
+    protected void SetLocalization(string language, TLocalization localization)
+    {
+        _localizations[language] = localization;
+        StateChanged?.Invoke();
+    }
+}

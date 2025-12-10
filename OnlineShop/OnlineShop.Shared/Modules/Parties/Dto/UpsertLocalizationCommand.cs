@@ -1,13 +1,13 @@
 ﻿namespace OnlineShop.Shared.Modules.Parties.Dto
 {
-    public class UpsertLocalizationCommand
+    public record UpsertLocalizationCommand
     {
-        public Guid Id { get; set; }
-        public Guid PartyId { get; set; }
-        public string LanguageCode { get; set; } = default!;
-        public string DisplayName { get; set; } = default!;
-        public string? LegalName { get; set; }
-        public string? FirstName { get; set; }
-        public string? LastName { get; set; }
+        public Guid Id { get; init; }
+        public Guid PartyId { get; init; }
+        public string LanguageCode { get; init; } = default!;
+        public string DisplayName { get; init; } = default!;
+        public string? LegalName { get; init; }
+        public string? FirstName { get; init; }
+        public string? LastName { get; init; }
     }
 }

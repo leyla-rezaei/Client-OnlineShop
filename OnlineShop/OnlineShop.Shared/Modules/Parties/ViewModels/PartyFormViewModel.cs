@@ -7,57 +7,60 @@ namespace OnlineShop.Shared.Modules.Parties.ViewModels
     public class PartyFormViewModel : LocalizableViewModelBase<UpsertLocalizationCommand>
     {
         public PartyFormViewModel(LanguageSelectionCoordinator coordinator)
-            : base(coordinator)
-        { }
+            : base(coordinator) { }
+
+        protected override UpsertLocalizationCommand CreateEmptyLocalization(string language)
+        {
+            return new UpsertLocalizationCommand
+            {
+                LanguageCode = language,
+                DisplayName = "",
+                LegalName = "",
+                FirstName = "",
+                LastName = ""
+            };
+        }
 
         public Dictionary<string, string> DisplayNameDict
         {
-            get => ExtractField(l => l.DisplayName);
-            set => ApplyField(value, (l, v) => l.DisplayName = v);
+            get => ExtractField(l => l.DisplayName ?? "");
+            set => ApplyFieldImmutable(value, (l, v) => l with { DisplayName = v });
         }
 
         public Dictionary<string, string> LegalNameDict
         {
-            get => ExtractField(l => l.LegalName);
-            set => ApplyField(value, (l, v) => l.LegalName = v);
+            get => ExtractField(l => l.LegalName ?? "");
+            set => ApplyFieldImmutable(value, (l, v) => l with { LegalName = v });
         }
 
         public Dictionary<string, string> FirstNameDict
         {
-            get => ExtractField(l => l.FirstName);
-            set => ApplyField(value, (l, v) => l.FirstName = v);
+            get => ExtractField(l => l.FirstName ?? "");
+            set => ApplyFieldImmutable(value, (l, v) => l with { FirstName = v });
         }
 
         public Dictionary<string, string> LastNameDict
         {
-            get => ExtractField(l => l.LastName);
-            set => ApplyField(value, (l, v) => l.LastName = v);
+            get => ExtractField(l => l.LastName ?? "");
+            set => ApplyFieldImmutable(value, (l, v) => l with { LastName = v });
         }
 
+        public IEnumerable<UpsertLocalizationCommand> GetValues() => Localizations.Values;
 
-        public void SetDisplayName(string lang, string? value)
-        {
-            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
-                (loc, val) => loc.DisplayName = val);
-        }
+        // متدهای کمکی برای ست کردن تک به تک
+        public void SetDisplayName(string lang, string? value) =>
+            ApplyFieldImmutable(new Dictionary<string, string> { { lang, value ?? "" } }, (l, v) => l with { DisplayName = v });
 
-        public void SetLegalName(string lang, string? value)
-        {
-            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
-                (loc, val) => loc.LegalName = val);
-        }
+        public void SetLegalName(string lang, string? value) =>
+            ApplyFieldImmutable(new Dictionary<string, string> { { lang, value ?? "" } }, (l, v) => l with { LegalName = v });
 
-        public void SetFirstName(string lang, string? value)
-        {
-            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
-                (loc, val) => loc.FirstName = val);
-        }
+        public void SetFirstName(string lang, string? value) =>
+            ApplyFieldImmutable(new Dictionary<string, string> { { lang, value ?? "" } }, (l, v) => l with { FirstName = v });
 
-        public void SetLastName(string lang, string? value)
-        {
-            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
-                (loc, val) => loc.LastName = val);
-        }
-
+        public void SetLastName(string lang, string? value) =>
+            ApplyFieldImmutable(new Dictionary<string, string> { { lang, value ?? "" } }, (l, v) => l with { LastName = v });
     }
 }
+
+
+
