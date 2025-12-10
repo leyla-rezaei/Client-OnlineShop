@@ -1,211 +1,132 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
 using OnlineShop.Shared.Services;
-using OnlineShop.Shared.Modules.Settings.Dto;
+using OnlineShop.Shared.Modules.Parties.ViewModels;
+using OnlineShop.Shared.Services.Common;
 
-namespace OnlineShop.Shared.Components.Parties;
-
-public partial class PartyForm
+namespace OnlineShop.Shared.Components.Parties
 {
-    [Inject] PartyService PartyService { get; set; } = default!;
-    [Inject] SettingsService SettingsService { get; set; } = default!;
-
-    [Parameter] public Guid? PartyId { get; set; }
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-
-    private CreatePartyCommand model = new();
-    private List<LanguageResponseDto> availableLanguages = new();
-    private string selectedLanguage = "en-US";
-
-    // Dictionaries for MultilingualTextField
-    private Dictionary<string, string> displayNameValues = new();
-    private Dictionary<string, string> legalNameValues = new();
-    private Dictionary<string, string> firstNameValues = new();
-    private Dictionary<string, string> lastNameValues = new();
-
-    // All localizations
-    private Dictionary<string, UpsertLocalizationCommand> allLocalizations = new();
-
-    private bool isLoading = true;
-
-    protected override async Task OnInitializedAsync()
+    public partial class PartyForm : ComponentBase, IDisposable
     {
-        var langsResult = await SettingsService.GetLanguagesAsync();
-        availableLanguages = langsResult.Items?.Where(l => !l.IsArchived).ToList() ?? new List<LanguageResponseDto>();
+        [Inject] private PartyService PartyService { get; set; } = default!;
+        [Inject] private SettingsService SettingsService { get; set; } = default!;
+        [Inject] private LanguageSelectionCoordinator LanguageCoordinator { get; set; } = default!;
+        [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
-        if (!availableLanguages.Any())
+        [Parameter] public Guid? PartyId { get; set; }
+
+        private CreatePartyCommand model = new();
+        private PartyFormViewModel vm;
+        private bool isLoading = true;
+        private MudForm? formRef;
+
+        private IReadOnlyList<LanguageOption> LanguageOptions =>
+            vm.AvailableLanguages.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
+
+        protected override async Task OnInitializedAsync()
         {
+            vm = new PartyFormViewModel(LanguageCoordinator);
+            vm.StateChanged += StateHasChanged;
+
+            var langs = await SettingsService.GetLanguagesAsync();
+            await vm.InitializeAsync(langs.Items);
+
+            if (!PartyId.HasValue)
+            {
+                model = new CreatePartyCommand
+                {
+                    Type = PartyType.Person,
+                    IsActive = true,
+                    Addresses = new(),
+                    Localizations = new()
+                };
+            }
+            else
+            {
+                await LoadForEditAsync();
+            }
+
             isLoading = false;
-            return;
         }
 
-        if (!PartyId.HasValue)
+        private async Task LoadForEditAsync()
         {
-            // CREATE
-            var def = availableLanguages.FirstOrDefault(l => l.Id == "en-US") ?? availableLanguages.First();
-            selectedLanguage = def.Id;
-
-            displayedLanguageInit(def.Id);
-
-            model = new CreatePartyCommand
-            {
-                Type = PartyType.Person,
-                IsActive = true,
-                Addresses = new List<AddAddressCommand>(),
-                Localizations = new List<UpsertLocalizationCommand>()
-            };
-        }
-        else
-        {
-            // EDIT
             var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
-            if (party != null)
+            if (party == null) return;
+
+            model.Type = party.Type;
+            model.Roles = party.Roles;
+            model.Email = party.Email;
+            model.Phone = party.Phone;
+            model.Mobile = party.Mobile;
+            model.NationalId = party.NationalId;
+            model.BirthDate = party.BirthDate;
+            model.IsActive = party.IsActive;
+            model.Addresses = party.Addresses.Select(a => new AddAddressCommand
             {
-                model.Type = party.Type;
-                model.Roles = party.Roles;
-                model.Email = party.Email;
-                model.Phone = party.Phone;
-                model.Mobile = party.Mobile;
-                model.NationalId = party.NationalId;
-                model.BirthDate = party.BirthDate;
-                model.IsActive = party.IsActive;
-                model.Addresses = party.Addresses?.Select(a => new AddAddressCommand
-                {
-                    Id = a.Id,
-                    City = a.City,
-                    AddressLine = a.AddressLine,
-                    PostalCode = a.PostalCode,
-                    CountryCode = a.CountryCode,
-                    IsPrimary = a.IsPrimary
-                }).ToList() ?? new List<AddAddressCommand>();
+                Id = a.Id,
+                City = a.City,
+                AddressLine = a.AddressLine,
+                PostalCode = a.PostalCode,
+                CountryCode = a.CountryCode,
+                IsPrimary = a.IsPrimary
+            }).ToList();
 
-                if (party.Localizations != null)
-                {
-                    foreach (var loc in party.Localizations)
-                    {
-                        allLocalizations[loc.LanguageCode] = new UpsertLocalizationCommand
-                        {
-                            Id = loc.Id,
-                            LanguageCode = loc.LanguageCode,
-                            DisplayName = loc.DisplayName ?? "",
-                            LegalName = loc.LegalName ?? "",
-                            FirstName = loc.FirstName ?? "",
-                            LastName = loc.LastName ?? ""
-                        };
-                    }
+            foreach (var loc in party.Localizations)
+            {
+                vm.SetDisplayName(loc.LanguageCode, loc.DisplayName);
+                vm.SetLegalName(loc.LanguageCode, loc.LegalName);
+                vm.SetFirstName(loc.LanguageCode, loc.FirstName);
+                vm.SetLastName(loc.LanguageCode, loc.LastName);
 
-                    var firstLang = party.Localizations.FirstOrDefault()?.LanguageCode ?? "en-US";
-                    selectedLanguage = availableLanguages.Any(l => l.Id == firstLang) ? firstLang : availableLanguages.First().Id;
-                }
-                else
-                {
-                    selectedLanguage = availableLanguages.FirstOrDefault(l => l.Id == "en-US")?.Id ?? availableLanguages.First().Id;
-                }
-
-                displayedLanguageInit(selectedLanguage);
             }
         }
 
-        isLoading = false;
-    }
-
-    private void displayedLanguageInit(string langCode)
-    {
-        if (!allLocalizations.ContainsKey(langCode))
+        private async Task SaveAsync()
         {
-            allLocalizations[langCode] = new UpsertLocalizationCommand { LanguageCode = langCode };
-        }
+            model.Localizations = vm.GetValues().ToList();
 
-        var loc = allLocalizations[langCode];
-        displayNameValues[langCode] = loc.DisplayName;
-        legalNameValues[langCode] = loc.LegalName;
-        firstNameValues[langCode] = loc.FirstName;
-        lastNameValues[langCode] = loc.LastName;
-    }
-    private Task OnLanguageChanged(string newLang)
-    {
-        selectedLanguage = newLang;
-        displayedLanguageInit(newLang);
-        StateHasChanged();
-        return Task.CompletedTask;
-    }
-
-    private Dictionary<string, string> GetLocalizationDict(string field) => field switch
-    {
-        "Display Name" => displayNameValues,
-        "Legal Name" => legalNameValues,
-        "First Name" => firstNameValues,
-        "Last Name" => lastNameValues,
-        _ => new Dictionary<string, string>()
-    };
-
-    private void OnLocalizationChanged(string field, Dictionary<string, string> value)
-    {
-        switch (field)
-        {
-            case "Display Name": displayNameValues = value ?? new Dictionary<string, string>(); break;
-            case "Legal Name": legalNameValues = value ?? new Dictionary<string, string>(); break;
-            case "First Name": firstNameValues = value ?? new Dictionary<string, string>(); break;
-            case "Last Name": lastNameValues = value ?? new Dictionary<string, string>(); break;
-        }
-    }
-
-    private void OnAddressesChanged(List<AddAddressCommand> addresses) => model.Addresses = addresses;
-
-    private async Task OnRoleChanged(PartyRole role, bool isChecked)
-    {
-        if (isChecked)
-            model.Roles |= role;
-        else
-            model.Roles &= ~role;
-
-        StateHasChanged();
-        await Task.CompletedTask;
-    }
-
-    private void UpdateSelectedLanguageValues()
-    {
-        allLocalizations[selectedLanguage] = new UpsertLocalizationCommand
-        {
-            LanguageCode = selectedLanguage,
-            DisplayName = displayNameValues.GetValueOrDefault(selectedLanguage, ""),
-            LegalName = legalNameValues.GetValueOrDefault(selectedLanguage, ""),
-            FirstName = firstNameValues.GetValueOrDefault(selectedLanguage, ""),
-            LastName = lastNameValues.GetValueOrDefault(selectedLanguage, "")
-        };
-    }
-
-    private async Task SaveAsync()
-    {
-        UpdateSelectedLanguageValues();
-        model.Localizations = allLocalizations.Values.ToList();
-
-        if (PartyId.HasValue)
-        {
-            var updateModel = new UpdatePartyCommand
+            if (PartyId.HasValue)
             {
-                Roles = model.Roles,
-                Email = model.Email,
-                Phone = model.Phone,
-                Mobile = model.Mobile,
-                NationalId = model.NationalId,
-                BirthDate = model.BirthDate,
-                IsActive = model.IsActive,
-                Localizations = model.Localizations,
-                Addresses = model.Addresses
-            };
+                var ok = await PartyService.UpdatePartyAsync(PartyId.Value, new UpdatePartyCommand
+                {
+                    Roles = model.Roles,
+                    Email = model.Email,
+                    Phone = model.Phone,
+                    Mobile = model.Mobile,
+                    NationalId = model.NationalId,
+                    BirthDate = model.BirthDate,
+                    IsActive = model.IsActive,
+                    Localizations = model.Localizations,
+                    Addresses = model.Addresses
+                });
 
-            var ok = await PartyService.UpdatePartyAsync(PartyId.Value, updateModel);
-            if (ok) MudDialog.Close(DialogResult.Ok(true));
+                if (ok) MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            var id = await PartyService.CreatePartyAsync(model);
+            if (id != null)
+                MudDialog.Close(DialogResult.Ok(true));
         }
-        else
+
+        private void OnAddressesChanged(List<AddAddressCommand> list)
+            => model.Addresses = list;
+
+        private Task OnRoleChanged(PartyRole role, bool v)
         {
-            var newId = await PartyService.CreatePartyAsync(model);
-            if (newId != null) MudDialog.Close(DialogResult.Ok(true));
+            if (v) model.Roles |= role;
+            else model.Roles &= ~role;
+            return Task.CompletedTask;
+        }
+
+        public void Dispose()
+        {
+            vm.StateChanged -= StateHasChanged;
+            vm.Dispose();
         }
     }
-
-    private void Cancel() => MudDialog.Cancel();
 }

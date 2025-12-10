@@ -1,28 +1,63 @@
-﻿using OnlineShop.Shared.Modules.Parties.Dto;
-using OnlineShop.Shared.Modules.Parties.Enums;
+﻿using OnlineShop.Shared.Modules.Common;
+using OnlineShop.Shared.Modules.Parties.Dto;
+using OnlineShop.Shared.Services.Common;
 
 namespace OnlineShop.Shared.Modules.Parties.ViewModels
 {
-    public class PartyFormViewModel
+    public class PartyFormViewModel : LocalizableViewModelBase<UpsertLocalizationCommand>
     {
-        public Guid? Id { get; set; }
-        public bool IsActive { get; set; }
-        public string? Email { get; set; }
-        public string? Phone { get; set; }
-        public string? Mobile { get; set; }
-        public string? NationalId { get; set; }
-        public DateTime? BirthDate { get; set; }
-        public PartyRole Roles { get; set; } = PartyRole.None;
-        public List<UpsertLocalizationCommand> Localizations { get; set; } = new();
-        public List<AddAddressCommand>? Addresses { get; set; }
+        public PartyFormViewModel(LanguageSelectionCoordinator coordinator)
+            : base(coordinator)
+        { }
 
-        public PartyType Type
+        public Dictionary<string, string> DisplayNameDict
         {
-            get => (PartyType)TypeValue;
-            set => TypeValue = (int)value;
+            get => ExtractField(l => l.DisplayName);
+            set => ApplyField(value, (l, v) => l.DisplayName = v);
         }
 
-        public int TypeValue { get; set; }
+        public Dictionary<string, string> LegalNameDict
+        {
+            get => ExtractField(l => l.LegalName);
+            set => ApplyField(value, (l, v) => l.LegalName = v);
+        }
+
+        public Dictionary<string, string> FirstNameDict
+        {
+            get => ExtractField(l => l.FirstName);
+            set => ApplyField(value, (l, v) => l.FirstName = v);
+        }
+
+        public Dictionary<string, string> LastNameDict
+        {
+            get => ExtractField(l => l.LastName);
+            set => ApplyField(value, (l, v) => l.LastName = v);
+        }
+
+
+        public void SetDisplayName(string lang, string? value)
+        {
+            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
+                (loc, val) => loc.DisplayName = val);
+        }
+
+        public void SetLegalName(string lang, string? value)
+        {
+            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
+                (loc, val) => loc.LegalName = val);
+        }
+
+        public void SetFirstName(string lang, string? value)
+        {
+            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
+                (loc, val) => loc.FirstName = val);
+        }
+
+        public void SetLastName(string lang, string? value)
+        {
+            ApplyField(new Dictionary<string, string> { { lang, value ?? "" } },
+                (loc, val) => loc.LastName = val);
+        }
 
     }
 }
