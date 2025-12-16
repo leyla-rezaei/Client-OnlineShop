@@ -113,10 +113,15 @@ public class PartyService
     }
 
     //Upsert (insert or update)
+
     public async Task<Guid?> UpsertLocalizationAsync(Guid partyId, UpsertLocalizationCommand command, CancellationToken ct = default)
     {
-        command.PartyId = partyId;
-        return await _helper.Post<Guid>($"parties/{partyId}/upsert-localizations", command, ct);
+        var newCommand = command with
+        {
+            PartyId = partyId
+        };
+
+        return await _helper.Post<Guid>($"parties/{partyId}/upsert-localizations", newCommand, ct);
     }
 
     //Delete localization
@@ -125,12 +130,10 @@ public class PartyService
         return await _helper.Delete($"parties/{partyId}/localizations/{localizationId}", ct);
     }
 
-
-
     //Get localization
-    //public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang, CancellationToken ct = default)
-    //{
-    //    var query = new Dictionary<string, string> { ["lang"] = lang };
-    //    return await _helper.GetSingle<PartyLocalizationResponseDto>($" parties/{partyId}/localizations", query, ct);
-    //}
+    public async Task<PartyLocalizationResponseDto?> GetLocalizationAsync(Guid partyId, string lang, CancellationToken ct = default)
+    {
+        var query = new Dictionary<string, string> { ["lang"] = lang };
+        return await _helper.GetSingle<PartyLocalizationResponseDto>($" parties/{partyId}/localizations", query, ct);
+    }
 }

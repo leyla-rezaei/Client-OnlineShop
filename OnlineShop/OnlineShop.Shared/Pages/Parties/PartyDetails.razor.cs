@@ -7,7 +7,6 @@ namespace OnlineShop.Shared.Pages.Parties
 {
     public partial class PartyDetails
     {
-        [Inject] private ISnackbar Snackbar { get; set; } = default!;
         [Inject] private PartyService PartyService { get; set; } = default!;
 
         public Guid PartyId { get; set; }
@@ -29,15 +28,16 @@ namespace OnlineShop.Shared.Pages.Parties
             {
                 Party = await PartyService.GetPartyDetailsAsync(PartyId);
 
-                // Ensure collections are not null
+                //ensure collections are not null
                 Party.Localizations ??= new List<PartyLocalizationResponseDto>();
                 Party.Addresses ??= new List<PartyAddressResponseDto>();
             }
-            catch (Exception ex)
+            catch
             {
-                Snackbar.Add($"Failed to load party details: {ex.Message}", Severity.Error);
+                Party = null;
             }
         }
+
     }
 
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using OnlineShop.Shared.Modules.Common;
 using OnlineShop.Shared.Modules.Parties.Dto;
 using OnlineShop.Shared.Modules.Parties.Enums;
 using OnlineShop.Shared.Modules.Settings.Dto;
@@ -19,9 +20,11 @@ public partial class PartyList
     private PartyRole? filterRole;
     private bool filterActive = false;
 
-    //  برای MultilingualTextField
-    private IEnumerable<string> languages = new List<string>();
+    //for multilingual text field
+    private List<LanguageOption> languageOptions = new();
     private string selectedLang = "en-US";
+
+   // private IEnumerable<string> languages = new List<string>();
 
     private List<LanguageResponseDto> languagesFull = new();
 
@@ -34,9 +37,9 @@ public partial class PartyList
     private async Task LoadLanguagesAsync()
     {
         languagesFull = (await SettingsService.GetLanguagesAsync()).Items.ToList();
-        languages = languagesFull.Select(l => l.Id).ToList();
+        languageOptions = languagesFull.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
 
-        selectedLang = languages.FirstOrDefault() ?? "en-US";
+        selectedLang = languageOptions.FirstOrDefault()?.Code ?? "en-US";
     }
 
     private async Task LoadPartiesAsync()
@@ -48,7 +51,7 @@ public partial class PartyList
             type: filterType,
             anyRole: filterRole,
             isActive: filterActive,
-            lang: selectedLang //  هماهنگ با MultilingualTextField
+            lang: selectedLang //compatible with multilingual text field
         );
 
         parties = result.Items.ToList();

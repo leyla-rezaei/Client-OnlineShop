@@ -17,7 +17,7 @@ namespace OnlineShop.Shared.Pages.Parties
 
         private List<PartyListItemDto> parties = new();
 
-        // فیلترها
+        //filters
         private PartyRole? selectedRole;
         private PartyType? selectedType;
         private string term = string.Empty;

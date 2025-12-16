@@ -40,7 +40,7 @@
                    Value="@selectedLang"
                    ValueChanged="@(async val => { selectedLang = val; await LoadPartiesAsync(); })"
                    Dense>
-            @foreach (var lang in languages)
+            @foreach (var lang in languageOptions)
             {
                 <MudSelectItem Value="@lang">@lang</MudSelectItem>
             }

@@ -38,7 +38,7 @@ namespace OnlineShop.Shared.Components.Parties.Dialogs
       
             else
             {
-                // ایجاد: آیدی جدید تولید شود
+                //create: generate a new id
                 _model = new AddAddressCommand
                 {
                     Id = Guid.NewGuid()

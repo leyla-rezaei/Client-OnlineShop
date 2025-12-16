@@ -19,8 +19,6 @@ namespace OnlineShop.Shared.Components.Common
 
         [Parameter] public Dictionary<string, string>? Value { get; set; }
 
-        [Parameter] public EventCallback<(string Culture, string? Value)> OnValueChanged { get; set; }
-
         [Parameter]
         public EventCallback<Dictionary<string, string>?> ValueChanged { get; set; }
 
@@ -147,8 +145,6 @@ namespace OnlineShop.Shared.Components.Common
             if (ValueChanged.HasDelegate)
                 await ValueChanged.InvokeAsync(Value);
 
-            if (OnValueChanged.HasDelegate)
-                await OnValueChanged.InvokeAsync((_selectedLanguage!, _currentText));
         }
 
     }
