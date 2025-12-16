@@ -22,7 +22,6 @@ namespace OnlineShop.Shared.Components.Parties
         private PartyFormViewModel vm = default!;
         private MudForm? formRef;
 
-        //the list of languages ​​is extracted from the Localizations keys
         private List<LanguageOption> languageOptions = new();
         private IReadOnlyList<LanguageOption> LanguageOptions => languageOptions;
         private List<PartyLocalizationResponseDto> originalLocalizations = new();
@@ -32,11 +31,11 @@ namespace OnlineShop.Shared.Components.Parties
             vm = new PartyFormViewModel(LanguageCoordinator);
             vm.StateChanged += StateHasChanged;
 
-            //get the list of languages
+            // Load available languages
             var langs = await SettingsService.GetLanguagesAsync();
             languageOptions = langs.Items.Select(l => new LanguageOption(l.Id, l.Name)).ToList();
 
-            //initialize vm for all languages
+            // Initialize VM for all languages
             await vm.InitializeAsync(languageOptions);
 
             if (!PartyId.HasValue)
@@ -46,10 +45,9 @@ namespace OnlineShop.Shared.Components.Parties
                     Type = PartyType.Person,
                     IsActive = true,
                     Addresses = new(),
-                    Localizations = vm.GetValues().ToList()  //initialize dictionaries
+                    Localizations = vm.GetValues().ToList()
                 };
             }
-
             else
             {
                 await LoadForEditAsync();
@@ -61,6 +59,7 @@ namespace OnlineShop.Shared.Components.Parties
             var party = await PartyService.GetPartyDetailsAsync(PartyId.Value);
             if (party == null) return;
 
+            // Basic info
             model.Type = party.Type;
             model.Roles = party.Roles;
             model.Email = party.Email;
@@ -70,6 +69,7 @@ namespace OnlineShop.Shared.Components.Parties
             model.BirthDate = party.BirthDate;
             model.IsActive = party.IsActive;
 
+            // Addresses
             uiAddresses = party.Addresses.ToList();
             model.Addresses = party.Addresses.Select(a => new AddAddressCommand
             {
@@ -81,24 +81,24 @@ namespace OnlineShop.Shared.Components.Parties
                 IsPrimary = a.IsPrimary
             }).ToList();
 
+            // Localizations
             originalLocalizations = party.Localizations.ToList();
 
             foreach (var loc in party.Localizations)
             {
-                if (!string.IsNullOrEmpty(loc.LanguageCode)
-                    && languageOptions.Any(l => l.Code == loc.LanguageCode))
+                if (!string.IsNullOrWhiteSpace(loc.LanguageCode))
                 {
-                    vm.SetDisplayName(loc.LanguageCode, loc.DisplayName ?? "");
-                    vm.SetLegalName(loc.LanguageCode, loc.LegalName ?? "");
-                    vm.SetFirstName(loc.LanguageCode, loc.FirstName ?? "");
-                    vm.SetLastName(loc.LanguageCode, loc.LastName ?? "");
+                    vm.SetDisplayName(loc.LanguageCode, loc.DisplayName ?? string.Empty);
+                    vm.SetLegalName(loc.LanguageCode, loc.LegalName ?? string.Empty);
+                    vm.SetFirstName(loc.LanguageCode, loc.FirstName ?? string.Empty);
+                    vm.SetLastName(loc.LanguageCode, loc.LastName ?? string.Empty);
                 }
             }
 
-            //active language = user language (first available localization)
+            // Set active language to first available localization or default language
             var activeLang = party.Localizations
                 .Select(l => l.LanguageCode)
-                .FirstOrDefault(code => languageOptions.Any(l => l.Code == code))
+                .FirstOrDefault(code => !string.IsNullOrWhiteSpace(code))
                 ?? languageOptions.First().Code;
 
             await LanguageCoordinator.SetLanguageAsync(activeLang);
@@ -116,35 +116,27 @@ namespace OnlineShop.Shared.Components.Parties
                 var fromVm = vmValues.FirstOrDefault(v => v.LanguageCode == lang.Code);
                 var fromDb = originalLocalizations.FirstOrDefault(v => v.LanguageCode == lang.Code);
 
-                //we have no data → don't send
+                // Skip if no data
                 if (fromVm == null && fromDb == null)
-                continue;
+                    continue;
 
-                var displayName =
-                    !string.IsNullOrWhiteSpace(fromVm?.DisplayName)
-                        ? fromVm!.DisplayName
-                        : fromDb?.DisplayName;
+                // Use VM value if available, otherwise DB, otherwise empty string
+                var displayName = !string.IsNullOrWhiteSpace(fromVm?.DisplayName)
+                    ? fromVm.DisplayName
+                    : fromDb?.DisplayName ?? string.Empty;
 
-                // DisplayName is required
-                if (string.IsNullOrWhiteSpace(displayName))
-                    throw new InvalidOperationException
-                        ($"DisplayName is required for language '{lang.Code}'");
-                /* continue;*/
                 result.Add(new UpsertLocalizationCommand
                 {
                     LanguageCode = lang.Code,
                     DisplayName = displayName,
-
                     LegalName = !string.IsNullOrWhiteSpace(fromVm?.LegalName)
-                        ? fromVm!.LegalName
+                        ? fromVm.LegalName
                         : fromDb?.LegalName,
-
                     FirstName = !string.IsNullOrWhiteSpace(fromVm?.FirstName)
-                        ? fromVm!.FirstName
+                        ? fromVm.FirstName
                         : fromDb?.FirstName,
-
                     LastName = !string.IsNullOrWhiteSpace(fromVm?.LastName)
-                        ? fromVm!.LastName
+                        ? fromVm.LastName
                         : fromDb?.LastName
                 });
             }
@@ -181,7 +173,6 @@ namespace OnlineShop.Shared.Components.Parties
 
             // Create
             model.Localizations = vm.GetValues().ToList();
-
             var id = await PartyService.CreatePartyAsync(model);
             if (id != null)
                 MudDialog.Close(DialogResult.Ok(true));
@@ -190,7 +181,6 @@ namespace OnlineShop.Shared.Components.Parties
         private void OnUiAddressesChanged(List<PartyAddressResponseDto> list)
         {
             uiAddresses = list;
-
             model.Addresses = list.Select(a => new AddAddressCommand
             {
                 Id = a.Id,
@@ -209,17 +199,12 @@ namespace OnlineShop.Shared.Components.Parties
             else
                 model.Roles &= ~role;
 
-            //only when party exists
             if (PartyId.HasValue)
             {
-                await PartyService.ToggleRoleAsync(
-                    PartyId.Value,
-                    role,
-                    isChecked
-                );
+                await PartyService.ToggleRoleAsync(PartyId.Value, role, isChecked);
             }
+
             StateHasChanged();
-            await Task.CompletedTask;
         }
 
         public void Dispose()

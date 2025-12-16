@@ -136,19 +136,13 @@
         </MudTabPanel>
         <!-- Addresses -->
         <MudTabPanel Text="Addresses">
-
             <MudPaper Class="p-4" Elevation="0">
-                <MudText Typo="Typo.subtitle2" Class="mb-2">
-                    Addresses Information
-                </MudText>
-
                 <MudDivider Class="mb-4" />
 
                 <AddressForm PartyId="@PartyId"
                              Addresses="@uiAddresses"
                              OnAddressesChanged="OnUiAddressesChanged" />
             </MudPaper>
-
         </MudTabPanel>
     </MudTabs>
 </MudPaper>
