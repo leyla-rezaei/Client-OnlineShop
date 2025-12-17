@@ -1,0 +1,41 @@
+﻿@using MudBlazor
+<MudStack Spacing="2">
+
+    <!-- Add Media Button -->
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddMediaAsync" Style="width:150px;">
+        Add Media
+    </MudButton>
+
+    <!-- Media List -->
+    @if (Medias is not null)
+    {
+        @foreach (var media in Medias)
+        {
+            <MudPaper Class="pa-2 mb-2" Elevation="1">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+
+                    <!-- Media URL -->
+                    <MudText Style="flex:1">@media.Url</MudText>
+
+                    <!-- Primary Switch -->
+                    <MudSwitch T="bool"
+                               Label="Primary"
+                               Checked="@MediaPrimaryValues[media.Id]"
+                               ValueChanged="v => TogglePrimary(media.Id, v)"
+                               Immediate="true" />
+
+                    <!-- Delete Button -->
+                    <MudButton Color="Color.Error" OnClick="() => RemoveMedia(media.Id)" Style="width:100px;">
+                        Delete
+                    </MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+    }
+
+    <!-- Undo / Redo Buttons -->
+    <MudStack Row="true" Spacing="2">
+        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="Undo" Disabled="@(!CanUndo)" Style="width:100px;">Undo</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="Redo" Disabled="@(!CanRedo)" Style="width:100px;">Redo</MudButton>
+    </MudStack>
+</MudStack>

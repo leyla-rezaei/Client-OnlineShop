@@ -1,0 +1,138 @@
+﻿@using OnlineShop.Shared.Components.Common
+@using OnlineShop.Shared.Modules.Products.Dto
+@using OnlineShop.Shared.Components.Products.Forms.Parts
+@using MudBlazor
+@using OnlineShop.Shared.Modules.Products.Enums
+
+<MudDialog MaxWidth="MaxWidth.Large" FullWidth="true">
+    <DialogContent>
+        <MudTabs Elevation="0" Rounded="true" Border="true">
+
+            <!-- General Info Tab -->
+            <MudTabPanel Text="General">
+                <MudStack Spacing="3">
+
+                    <MudCard>
+                        <MudCardContent>
+                            <MudStack Spacing="2">
+                                <MudText Typo="Typo.h6">Product Information</MudText>
+
+                                <MultilingualTextField Label="Title"
+                                                       Languages="languageOptions"
+                                                       DefaultLanguage="@vm.SelectedLanguage"
+                                                       @bind-Value="vm.TitleDict" />
+
+                                <MultilingualTextField Label="Subtitle"
+                                                       Languages="languageOptions"
+                                                       DefaultLanguage="@vm.SelectedLanguage"
+                                                       @bind-Value="vm.SubtitleDict" />
+
+                                <MultilingualTextField Label="Slug"
+                                                       Languages="languageOptions"
+                                                       DefaultLanguage="@vm.SelectedLanguage"
+                                                       @bind-Value="vm.SlugDict" />
+
+                                <MultilingualTextField Label="Description"
+                                                       Languages="languageOptions"
+                                                       DefaultLanguage="@vm.SelectedLanguage"
+                                                       @bind-Value="vm.DescriptionDict" />
+
+                                <MultilingualTextField Label="SEO Title"
+                                                       Languages="languageOptions"
+                                                       DefaultLanguage="@vm.SelectedLanguage"
+                                                       @bind-Value="vm.SeoTitleDict" />
+
+                                <MultilingualTextField Label="SEO Description"
+                                                       Languages="languageOptions"
+                                                       DefaultLanguage="@vm.SelectedLanguage"
+                                                       @bind-Value="vm.SeoDescriptionDict" />
+
+                                <MudTextField Label="Product Code" @bind-Value="ProductCode" Variant="Variant.Outlined" />
+
+                                <MudSelect @bind-Value="BrandId" Label="Brand" Variant="Variant.Outlined">
+                                    @foreach (var b in Brands)
+                                    {
+                                        <MudSelectItem Value="@b.Id">@b.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+
+                                <MudSelect @bind-Value="Status" Label="Status" Variant="Variant.Outlined">
+                                    @foreach (var s in Enum.GetValues<ProductStatus>())
+                                    {
+                                        <MudSelectItem Value="@s">@s.ToString()</MudSelectItem>
+                                    }
+                                </MudSelect>
+
+                                <MudSwitch T="bool" Label="Visible" @bind-Checked="IsVisible" />
+                            </MudStack>
+                        </MudCardContent>
+                    </MudCard>
+
+                    <MudCard>
+                        <MudCardContent>
+                            <ProductCategoriesField @bind-SelectedCategories="SelectedCategories" />
+                        </MudCardContent>
+                    </MudCard>
+
+                </MudStack>
+            </MudTabPanel>
+
+            <!-- Media Tab -->
+            <MudTabPanel Text="Media">
+                <MudCard>
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6">Media</MudText>
+                        <ProductMediaField @ref="_mediaFieldRef" ProductId="ProductId" />
+                    </MudCardContent>
+                </MudCard>
+            </MudTabPanel>
+
+            <!-- Attributes/Options Tab -->
+            <MudTabPanel Text="Attributes/Options">
+                <MudStack Spacing="3">
+
+                    <MudCard>
+                        <MudCardContent>
+                            <MudText Typo="Typo.h6">Attributes</MudText>
+                            <ProductAttributesField @ref="_attributesFieldRef" ProductId="ProductId" Attributes="AttributeViewModels" />
+                        </MudCardContent>
+                    </MudCard>
+
+                    <MudCard>
+                        <MudCardContent>
+                            <MudText Typo="Typo.h6">Option Management</MudText>
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Info"
+                                       OnClick="LoadOptionAsync">
+                                Load Sample Option
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       OnClick="CreateOrUpdateOptionAsync">
+                                Create/Update Sample Option
+                            </MudButton>
+                        </MudCardContent>
+                    </MudCard>
+
+                </MudStack>
+            </MudTabPanel>
+
+        </MudTabs>
+    </DialogContent>
+
+    <DialogActions>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="1">
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">
+                Save
+            </MudButton>
+            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="Cancel">
+                Cancel
+            </MudButton>
+        </MudStack>
+    </DialogActions>
+</MudDialog>
+
+
+

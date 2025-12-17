@@ -1,0 +1,43 @@
+﻿@using MudBlazor
+@using OnlineShop.Shared.Modules.Products.Dto.Contracts
+
+<MudPaper Class="pa-4 mx-auto" Style="max-width:500px;">
+    <MudStack Spacing="2">
+
+        <!-- Add / Upsert Option -->
+        <MudCard Class="pa-3" Style="box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-radius:8px;">
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.subtitle1">Add / Upsert Option</MudText>
+                <MudTextField Label="OptionId (GUID)" @bind-Value="_optIdText" FullWidth="true" />
+                <MudTextField Label="ValueId (GUID)" @bind-Value="_valIdText" FullWidth="true" />
+                <MudButton Color="Color.Primary" OnClick="AddOptionPost" FullWidth="true" Disabled="@(Variant == null)">
+                    Upsert Option
+                </MudButton>
+            </MudStack>
+        </MudCard>
+
+        <!-- Set Option Value -->
+        <MudCard Class="pa-3" Style="box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-radius:8px;">
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.subtitle1">Set Option Value</MudText>
+                <MudTextField Label="Existing OptionId" @bind-Value="_putOptIdText" FullWidth="true" />
+                <MudTextField Label="Existing ValueId" @bind-Value="_putValIdText" FullWidth="true" />
+                <MudButton Color="Color.Info" OnClick="SetOptionPut" FullWidth="true" Disabled="@(Variant == null)">
+                    Set Option Value
+                </MudButton>
+            </MudStack>
+        </MudCard>
+
+        <!-- Remove Option -->
+        <MudCard Class="pa-3" Style="box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-radius:8px;">
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.subtitle1">Remove Option</MudText>
+                <MudTextField Label="OptionId to remove" @bind-Value="_removeOptIdText" FullWidth="true" />
+                <MudButton Color="Color.Error" OnClick="RemoveOption" FullWidth="true" Disabled="@(Variant == null)">
+                    Remove Option
+                </MudButton>
+            </MudStack>
+        </MudCard>
+
+    </MudStack>
+</MudPaper>

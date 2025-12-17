@@ -48,9 +48,9 @@ builder.Services.AddScoped<IFilterLookupProvider, LanguageLookupProvider>();
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddScoped<PartyService>();
 builder.Services.AddScoped<SettingsService>();
-//builder.Services.AddScoped<ProductsService>();
-//builder.Services.AddScoped<ProductVariantsService>();
-//builder.Services.AddScoped<ProductMediaCategoriesService>();
+builder.Services.AddScoped<ProductsService>();
+builder.Services.AddScoped<ProductVariantsService>();
+builder.Services.AddScoped<ProductMediaCategoriesService>();
 
 
 

@@ -1,0 +1,13 @@
+﻿@using MudBlazor
+@using OnlineShop.Shared.Components.Products.Forms
+
+<MudDialog MaxWidth="MaxWidth.Large" FullWidth="true" CloseOnEscapeKey="true" CloseOnOutsideClick="false">
+    <DialogContent>
+        <MudStack Spacing="3">
+            <VariantForm ProductId="@ProductId"
+                         Variant="@Variant"
+                         OnSaved="CloseOk"
+                         OnCanceled="Cancel" />
+        </MudStack>
+    </DialogContent>
+</MudDialog>

@@ -1,0 +1,55 @@
+﻿@using OnlineShop.Shared.Components.Products.Forms.Parts
+@using OnlineShop.Shared.Modules.Products.Dto
+@using OnlineShop.Shared.Modules.Products.Enums
+@using OnlineShop.Shared.Services.Products
+
+<MudPaper Class="pa-4">
+    <MudForm @ref="Form">
+        <MudStack Spacing="2">
+
+            <MudTextField Label="Product Code" @bind-Value="Model.Code"
+                          Variant="MudBlazor.Variant.Outlined"
+                          Margin="Margin.Dense" FullWidth="true" />
+
+            <MudSelect Label="Brand" @bind-Value="Model.BrandId" Variant="MudBlazor.Variant.Outlined" FullWidth="true">
+                @foreach (var brand in Brands)
+                {
+                    <MudSelectItem Value="@brand.Id">@brand.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect Label="Status" @bind-Value="Model.Status" Variant="MudBlazor.Variant.Outlined" FullWidth="true">
+                @foreach (var status in Enum.GetValues<ProductStatus>())
+                {
+                    <MudSelectItem Value="@status">@status</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSwitch T="bool" Label="Visible" @bind-Checked="Model.IsVisible" />
+
+            <ProductCategoriesField @ref="_categoriesFieldRef"
+                                    SelectedCategories="SelectedCategoryIds" />
+
+            <ProductMediaField @ref="_mediaFieldRef"
+                               ProductId="ProductId" />
+
+            <ProductAttributesField @ref="_attributesFieldRef"
+                                    ProductId="ProductId"
+                                    Languages="@AvailableLanguages"
+                                    DefaultLanguage="@DefaultLanguage" />
+
+            <ProductLocalizationField ViewModel="ProductViewModel"
+                                      Languages="@AvailableLanguages"
+                                      DefaultLanguage="@DefaultLanguage"
+                                      @ref="_localizationFieldRef" />
+
+            <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="1">
+                <MudButton Variant="MudBlazor.Variant.Filled"
+                           Color="Color.Primary"
+                           Size="Size.Medium"
+                           OnClick="SaveAsync">Save</MudButton>
+            </MudStack>
+
+        </MudStack>
+    </MudForm>
+</MudPaper>

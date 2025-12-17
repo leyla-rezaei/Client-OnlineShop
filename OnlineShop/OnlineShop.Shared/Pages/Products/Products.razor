@@ -1,0 +1,117 @@
+﻿@page "/products"
+@using MudBlazor
+@using OnlineShop.Shared.Components.Products.Dialogs
+@using OnlineShop.Shared.Modules.Common
+@using OnlineShop.Shared.Modules.Products.Dto
+@using OnlineShop.Shared.Modules.Products.Enums
+@using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Services.Common
+@using OnlineShop.Shared.Services.Products
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h4" Class="mb-4">Products Management</MudText>
+
+    <!-- Toolbar -->
+    <MudGrid Class="mb-4 d-flex align-items-center">
+
+        <MudItem xs="12" sm="6" Class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       OnClick="OpenFilterDialog" StartIcon="@Icons.Material.Filled.FilterList"
+                       Style="min-width:120px;">Filter</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                       OnClick="ClearFilters" StartIcon="@Icons.Material.Filled.ClearAll"
+                       Style="min-width:120px;">Clear Filters</MudButton>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="CreateProduct" Style="min-width:120px;">Add Product</MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Products Table -->
+    <MudCard>
+        <MudTable Items="_products" Hover="true" Striped="true" Bordered="true" Dense="true">
+            <HeaderContent>
+                <MudTh>Title</MudTh>
+                <MudTh>Code</MudTh>
+                <MudTh>Brand</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh>Visible</MudTh>
+                <MudTh>Categories</MudTh>
+                <MudTh>Actions</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@context.DefaultTitle</MudTd>
+                <MudTd>@context.Code</MudTd>
+                <MudTd>@context.BrandTitle</MudTd>
+                <MudTd>
+                    <MudChip T="string" Color="@GetStatusColor(context.Status)">
+                        @SplitCamel(context.Status.ToString())
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@(context.IsVisible
+                                                           ? Icons.Material.Filled.Visibility
+                                                           : Icons.Material.Filled.VisibilityOff)"
+                                   Color="@(context.IsVisible ? Color.Success : Color.Secondary)"
+                                   Disabled="true" />
+                </MudTd>
+                <MudTd>
+                    @foreach (var c in context.Categories)
+                    {
+                        <MudChip T="string" Class="ma-1" Color="Color.Info" Variant="Variant.Outlined">@c.Name</MudChip>
+                    }
+                </MudTd>
+                <MudTd>
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudTooltip Text="Edit Product">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary" Size="Size.Small"
+                                           OnClick="async () => await EditProduct(context)" />
+                        </MudTooltip>
+
+                        <MudTooltip Text="Manage Categories">
+                            <MudIconButton Icon="@Icons.Material.Filled.Category"
+                                           Color="Color.Info" Size="Size.Small"
+                                           OnClick="async () => await ManageCategories(context)" />
+                        </MudTooltip>
+
+                        <MudTooltip Text="Manage Media">
+                            <MudIconButton Icon="@Icons.Material.Filled.Collections"
+                                           Color="Color.Secondary" Size="Size.Small"
+                                           OnClick="async () => await ManageMedia(context)" />
+                        </MudTooltip>
+
+                        <MudTooltip Text="Manage Attributes">
+                            <MudIconButton Icon="@Icons.Material.Filled.Tune"
+                                           Color="Color.Tertiary" Size="Size.Small"
+                                           OnClick="async () => await ManageAttributes(context)" />
+                        </MudTooltip>
+
+                        <MudTooltip Text="Publish">
+                            <MudIconButton Icon="@Icons.Material.Filled.Publish"
+                                           Color="Color.Success" Size="Size.Small"
+                                           OnClick="async () => await Publish(context.Id)" />
+                        </MudTooltip>
+
+                        <MudTooltip Text="Delete Product">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error" Size="Size.Small"
+                                           OnClick="async () => await RemoveProduct(context.Id)" />
+                        </MudTooltip>
+                    </MudStack>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>  
+
+        <!-- Pager -->
+        <MudTablePager PageSizeOptions="new[] { 5, 10, 20 }"
+                       @bind-PageSize="_pageSize"
+                       @bind-Page="_page"
+                       OnPageChanged="LoadProducts"
+                       TotalItems="_totalItems" />
+    </MudCard>
+</MudPaper>
+

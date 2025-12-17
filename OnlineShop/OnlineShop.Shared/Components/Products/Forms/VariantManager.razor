@@ -1,0 +1,47 @@
+﻿@using OnlineShop.Shared.Components.Products.Forms
+@using OnlineShop.Shared.Modules.Products.Dto.Contracts
+@using OnlineShop.Shared.Services.Products
+
+<MudPaper Class="pa-4">
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+        <MudText Typo="Typo.h5">Variant Manager</MudText>
+        <MudStack Row="true" Spacing="1">
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenCreateDialog" StartIcon="@Icons.Material.Filled.Add">New Variant</MudButton>
+            <MudButton Variant="Variant.Outlined" OnClick="@ReloadAsync" StartIcon="@Icons.Material.Filled.Refresh">Refresh</MudButton>
+        </MudStack>
+    </MudStack>
+
+    <MudDivider Class="my-2" />
+
+    <MudTable Items="_variants" Dense="true" Hover="true">
+        <HeaderContent>
+            <MudTh>SKU</MudTh>
+            <MudTh>Barcode</MudTh>
+            <MudTh>Active</MudTh>
+            <MudTh>Options</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Sku</MudTd>
+            <MudTd>@context.Barcode</MudTd>
+            <MudTd>
+
+                <MudSwitch T="bool"
+                           Checked="@context.IsActive"
+                           CheckedChanged="@((bool v) => ToggleActivationAsync(context, v))" />
+            </MudTd>
+            <MudTd>@context.OptionSignature</MudTd>
+            <MudTd>
+                <MudButton Size="Size.Small" OnClick="@(() => EditVariantAsync(context.Id))">Edit</MudButton>
+                <MudButton Size="Size.Small" Color="Color.Error" OnClick="@(() => ConfirmRemoveAsync(context.Id))">Delete</MudButton>
+            </MudTd>
+        </RowTemplate>
+
+    </MudTable>
+
+    @if (_editing)
+    {
+        <MudDivider Class="my-4" />
+        <VariantForm ProductId="@ProductId" Variant="@_editingVariant" OnSaved="ReloadAsync" OnCanceled="CancelEdit" />
+    }
+</MudPaper>

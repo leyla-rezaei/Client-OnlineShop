@@ -1,0 +1,32 @@
+﻿@using OnlineShop.Shared.Modules.Products.Dto.Contracts
+
+
+<MudPaper Class="pa-3" Style="max-width:500px;">
+    <MudText Typo="Typo.subtitle2">Stock</MudText>
+
+    <MudStack Spacing="2">
+        <MudTextField Label="WarehouseId" @bind-Value="_warehouseId"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense" FullWidth="true" />
+
+        <MudTextField Label="OnHand" @bind-Value="_onHand"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense" FullWidth="true" />
+
+        <MudButton OnClick="AddStock" Variant="Variant.Filled" 
+        Color="Color.Primary" Style="width:150px;">
+            Upsert Stock
+        </MudButton>
+    </MudStack>
+
+    <MudDivider Class="my-2" />
+
+    <MudList T="StockItemDto">
+        @foreach (var s in _stock)
+        {
+            <MudListItem>
+                @($"{s.WarehouseName} - OnHand: {s.OnHand} - Avail: {s.Available}")
+            </MudListItem>
+        }
+    </MudList>
+</MudPaper>
