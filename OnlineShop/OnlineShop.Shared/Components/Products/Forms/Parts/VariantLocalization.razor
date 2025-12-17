@@ -1,0 +1,29 @@
+﻿@using OnlineShop.Shared.Modules.Products.ViewModels
+@using OnlineShop.Shared.Components.Common
+@using MudBlazor
+@using OnlineShop.Shared.Modules.Products.Dto.Contracts
+
+<MudPaper Class="pa-3">
+    <MudStack Spacing="2">
+
+        <MultilingualTextField Label="Display Name"
+                               Value="ViewModel.DisplayNameDict"
+                               ValueChanged="OnLocalizationChanged"
+                               Languages="Languages"
+                               DefaultLanguage="DefaultLanguage"
+                               LanguageLabel="Language"
+                               Variant="Variant" />
+@* 
+        <MudDivider Class="my-2" />
+
+        <MudList T="VariantLocalizationUpsertItem">
+            @foreach (var l in ViewModel.Localizations.Values)
+            {
+                <MudListItem T="VariantLocalizationUpsertItem">
+                    @($"{l.Culture} - {l.DisplayName}")
+                </MudListItem>
+            }
+        </MudList> *@
+
+    </MudStack>
+</MudPaper>

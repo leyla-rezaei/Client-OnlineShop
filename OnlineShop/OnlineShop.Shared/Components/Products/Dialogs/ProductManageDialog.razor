@@ -1,0 +1,28 @@
+﻿@using OnlineShop.Shared.Components.Products.Forms
+@using OnlineShop.Shared.Modules.Products.Dto
+@using OnlineShop.Shared.Services.Products
+@using MudBlazor
+
+<MudDialog MaxWidth="MaxWidth.Large" FullWidth="true" CloseOnEscapeKey="true" CloseOnOutsideClick="false">
+
+    <!-- Content -->
+    <DialogContent>
+        <MudPaper Class="pa-4" Style="min-height:300px;">
+            <MudStack Spacing="3">
+                <ProductManageForm ProductId="ProductId" OnSaved="HandleSaved" />
+            </MudStack>
+        </MudPaper>
+    </DialogContent>
+
+    <!-- Actions / Buttons -->
+    <DialogActions>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="1">
+            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@Close">
+                Cancel
+            </MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@Close">
+                Close
+            </MudButton>
+        </MudStack>
+    </DialogActions>
+</MudDialog>

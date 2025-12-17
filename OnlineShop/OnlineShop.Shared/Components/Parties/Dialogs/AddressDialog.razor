@@ -1,0 +1,18 @@
+﻿﻿@using MudBlazor
+@using OnlineShop.Shared.Modules.Parties.Dto
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField T="string" Label="City" @bind-Value="_model.City" Required="true" />
+            <MudTextField T="string" Label="Address" @bind-Value="_model.AddressLine" Required="true" />
+            <MudTextField T="string" Label="Postal Code" @bind-Value="_model.PostalCode" />
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+

@@ -1,0 +1,78 @@
+﻿@using MudBlazor
+@using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Modules.Parties.Enums
+@using OnlineShop.Shared.Components.Parties
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h4">Parties</MudText>
+    <MudDivider Class="my-2" />
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="4">
+            <MudTextField Label="Search" @bind-Value="searchTerm" Immediate="true" />
+        </MudItem>
+
+        <MudItem xs="12" sm="3">
+            <MudSelect T="PartyType?" Label="Type" @bind-Value="filterType">
+                <MudSelectItem T="PartyType?" Value="null">All</MudSelectItem>
+                <MudSelectItem T="PartyType?" Value="PartyType.Person">Person</MudSelectItem>
+                <MudSelectItem T="PartyType?" Value="PartyType.Organization">Organization</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="3">
+            <MudSelect T="PartyRole?" Label="Role" @bind-Value="filterRole">
+                <MudSelectItem T="PartyRole?" Value="null">All</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.Customer">Customer</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.Supplier">Supplier</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.Staff">Staff</MudSelectItem>
+                <MudSelectItem T="PartyRole?" Value="PartyRole.User">User</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="2">
+            <MudCheckBox T="bool" Label="Active Only" @bind-Checked="filterActive" />
+        </MudItem>
+
+        <MudSelect T="string"
+                   Label="Language"
+                   Value="@selectedLang"
+                   ValueChanged="@(async val => { selectedLang = val; await LoadPartiesAsync(); })"
+                   Dense>
+            @foreach (var lang in languageOptions)
+            {
+                <MudSelectItem Value="@lang">@lang</MudSelectItem>
+            }
+        </MudSelect>
+
+    </MudGrid>
+
+    <MudTable Items="@parties" Dense="true" Hover="true" Striped="true" Bordered="true">
+        <HeaderContent>
+            <MudTh>Name</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>Type</MudTh>
+            <MudTh>Active</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.DisplayName</MudTd>
+            <MudTd>@context.FirstName</MudTd>
+            <MudTd>@context.Type</MudTd>
+            <MudTd>
+                <PartyStatusToggle IsActive="@context.IsActive"
+                                   OnToggle="@(async isActive => await TogglePartyStatus(context, isActive))" />
+            </MudTd>
+            <MudTd>
+                <MudButton Color="Color.Primary" Size="Size.Small" OnClick="@(async () => await EditParty(context.Id))">
+                    Edit
+                </MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudButton Color="Color.Primary" Class="mt-4" StartIcon="@Icons.Material.Filled.Add" OnClick="AddParty">
+        Add Party
+    </MudButton>
+</MudPaper>

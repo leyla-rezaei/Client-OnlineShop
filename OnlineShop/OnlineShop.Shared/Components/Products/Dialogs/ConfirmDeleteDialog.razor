@@ -1,0 +1,27 @@
+﻿@using MudBlazor
+
+<MudDialog MaxWidth="MaxWidth.ExtraSmall" FullWidth="true" Elevation="3" Class="pa-4">
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Size="Size.Large" />
+            <MudText Typo="Typo.h6" Class="font-weight-bold">
+                @ContentText
+            </MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                This action cannot be undone.
+            </MudText>
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2">
+            <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="Confirm" StartIcon="@Icons.Material.Filled.Delete">
+                Yes, Delete
+            </MudButton>
+
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="Cancel">
+                Cancel
+            </MudButton>
+        </MudStack>
+    </DialogActions>
+</MudDialog>

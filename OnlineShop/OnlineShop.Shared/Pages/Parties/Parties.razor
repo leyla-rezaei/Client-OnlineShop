@@ -1,0 +1,63 @@
+﻿@page "/parties"
+@using MudBlazor
+@using OnlineShop.Shared.Modules.Parties.Dto
+@using OnlineShop.Shared.Services
+@using OnlineShop.Shared.Modules.Parties.Enums
+
+<MudText Typo="Typo.h4" Class="mb-4">Parties Management</MudText>
+
+<MudGrid Class="mb-4" AlignItems="Center">
+
+    <!-- Left: Filter , Clear Filters -->
+    <MudItem xs="12" sm="6" Class="d-flex gap-2">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                   OnClick="OpenFilterDialog" StartIcon="@Icons.Material.Filled.FilterList"
+                   Style="min-width:120px;">
+            Filter
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                   OnClick="ClearAllFilters" StartIcon="@Icons.Material.Filled.ClearAll"
+                   Style="min-width:120px;">
+            Clear Filters
+        </MudButton>
+    </MudItem>
+
+    <!-- Right: Add Party -->
+    <MudItem xs="12" sm="6" Class="d-flex justify-end">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@AddParty"
+                   Style="min-width:120px;">
+            Add Party
+        </MudButton>
+    </MudItem>
+
+</MudGrid>
+
+<MudTable Items="parties" Dense Hover="true" Striped="true" Bordered="true" Class="mt-2">
+    <HeaderContent>
+        <MudTh>Type</MudTh>
+        <MudTh>Display / Legal Name</MudTh>
+        <MudTh>Active</MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.Type</MudTd>
+        <MudTd>
+            @(
+                        !string.IsNullOrWhiteSpace(context.DisplayName) ? context.DisplayName :
+                        !string.IsNullOrWhiteSpace(context.LegalName) ? context.LegalName :
+                        $"{context.FirstName} {context.LastName}".Trim()
+                        )
+        </MudTd>
+        <MudTd>
+            <MudChip T="string" Color="@(context.IsActive? Color.Success: Color.Error)">
+                @(context.IsActive ? "Active" : "Inactive")
+            </MudChip>
+        </MudTd>
+        <MudTd>
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => EditParty(context.Id))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => ArchiveParty(context.Id))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>

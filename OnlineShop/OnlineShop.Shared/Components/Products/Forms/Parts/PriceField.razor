@@ -1,0 +1,47 @@
+﻿@using OnlineShop.Shared.Modules.Products.Dto.Contracts
+@using OnlineShop.Shared.Modules.Products.Enums
+@using OnlineShop.Shared.Services.Products
+
+<MudPaper Class="pa-4 mx-auto" Style="max-width:600px;">
+    <MudStack Spacing="2">
+
+        <!-- Add / Edit Price -->
+        <MudCard Class="pa-3" Style="box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-radius:8px;">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                <MudTextField Label="Amount" @bind-Value="_amount" Style="width:120px;" />
+                <MudTextField Label="Currency" @bind-Value="_currency" Style="width:80px;" />
+                <MudSelect T="PriceType" @bind-Value="_priceType" Style="width:140px;">
+                    @foreach (var t in Enum.GetValues<PriceType>())
+                    {
+                        <MudSelectItem T="PriceType" Value="@(t)">@t</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudButton Color="Color.Primary" OnClick="AddPrice">Add Price</MudButton>
+            </MudStack>
+        </MudCard>
+
+        <!-- Price List -->
+        <MudCard Class="pa-3" Style="box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-radius:8px;">
+            <MudList T="PriceDto">
+                @if (_prices != null && _prices.Any())
+                {
+                    @foreach (var p in _prices)
+                    {
+                        <MudListItem T="PriceDto" Value="@p">
+                            <div>@($"{p.Amount} {p.Currency} ({p.Type})")</div>
+                            <MudSpacer />
+                            <MudButton Size="Size.Small" Color="Color.Error" OnClick="@(() => DeletePrice(p.Id))">
+                                Delete
+                            </MudButton>
+                        </MudListItem>
+                    }
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="text-center">No prices added yet.</MudText>
+                }
+            </MudList>
+        </MudCard>
+
+    </MudStack>
+</MudPaper>

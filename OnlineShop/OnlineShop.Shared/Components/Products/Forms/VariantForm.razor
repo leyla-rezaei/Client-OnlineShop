@@ -1,0 +1,52 @@
+﻿@using OnlineShop.Shared.Components.Common
+@using MudBlazor
+@using OnlineShop.Shared.Components.Products.Forms.Parts
+
+<MudPaper Class="pa-4">
+    <MudForm @ref="_form">
+        <MudText Typo="Typo.h6">@(_currentVariant.Id == Guid.Empty ? "Create Variant" : "Edit Variant")</MudText>
+
+        <MudTextField Label="SKU" @bind-Value="Model.Sku" Required="true"
+                      Margin="Margin.Dense" Variant="MudBlazor.Variant.Outlined" />
+
+        <MudTextField Label="Barcode" @bind-Value="Model.Barcode"
+                      Margin="Margin.Dense" Variant="MudBlazor.Variant.Outlined" />
+
+        <MudSwitch T="bool" Label="Active" @bind-Checked="Model.IsActive" />
+
+        <MudDivider Class="my-2" />
+
+        <MudTabs>
+            <MudTabPanel Text="Prices">
+                <PriceField ProductId="@ProductId" VariantId="@_currentVariant.Id" OnChanged="RefreshVariant" />
+            </MudTabPanel>
+
+            <MudTabPanel Text="Options">
+                <OptionField ProductId="@ProductId" Variant="@_currentVariant" OnChanged="RefreshVariant" />
+            </MudTabPanel>
+
+            <MudTabPanel Text="Localizations">
+                <VariantLocalization @ref="_localizationRef"
+                                     ProductId="@ProductId"
+                                     VariantId="@_currentVariant.Id"
+                                     Languages="Languages"
+                                     DefaultLanguage="DefaultLanguage"
+                                     LanguageLabel="Language"
+                                     OnChanged="RefreshVariant" />
+            </MudTabPanel>
+
+            <MudTabPanel Text="Supplier Offers">
+                <SupplierOfferField ProductId="@ProductId" VariantId="@_currentVariant.Id" OnChanged="RefreshVariant" />
+            </MudTabPanel>
+
+            <MudTabPanel Text="Stock">
+                <StockField ProductId="@ProductId" VariantId="@_currentVariant.Id" OnChanged="RefreshVariant" />
+            </MudTabPanel>
+        </MudTabs>
+
+        <MudStack Row="true" Class="mt-4" Justify="Justify.FlexEnd" Spacing="2">
+            <MudButton Color="Color.Primary" Variant="MudBlazor.Variant.Filled" OnClick="SaveAsync">Save</MudButton>
+            <MudButton Color="Color.Secondary" Variant="MudBlazor.Variant.Outlined" OnClick="Cancel">Cancel</MudButton>
+        </MudStack>
+    </MudForm>
+</MudPaper>

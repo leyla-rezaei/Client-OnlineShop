@@ -1,0 +1,47 @@
+﻿@using MudBlazor
+@using System.Linq.Expressions
+@using OnlineShop.Shared.Modules.Common
+@using OnlineShop.Shared.Services
+
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+
+
+    <MudTextField T="string"
+                  @bind-Value="_currentText"
+                  Variant="@Variant"
+                  Label="@Label"
+                  ReadOnly="ReadOnly"
+                  Immediate="true"
+                  Margin="Margin.Dense"
+                  OnBlur="OnTextBlur" />
+
+    <MudSelect T="string"
+               Variant="@Variant"
+               Value="_selectedLanguage"
+               ValueChanged="OnLanguageChanged"
+               Class="lang-select"
+               Dense="true"
+               Margin="Margin.Dense"
+               Style="max-width:85px;"
+               Label="@LanguageLabel">
+        @if (Languages is not null)
+        {
+            @foreach (var lang in Languages)
+            {
+                <MudSelectItem T="string" Value="@lang.Code">
+                    @lang.DisplayName
+                </MudSelectItem>
+            }
+        }
+    </MudSelect>
+</MudStack>
+
+
+<style>
+    .lang-select input, .lang-select > div > div.mud-input {
+        padding: 0 !important;
+    }
+
+</style>
+
+

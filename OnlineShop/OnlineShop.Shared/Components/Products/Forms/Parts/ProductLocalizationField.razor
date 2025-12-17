@@ -1,0 +1,33 @@
+﻿@using OnlineShop.Shared.Components.Common
+@using OnlineShop.Shared.Modules.Common
+@using MudBlazor
+
+<MudPaper Class="pa-4 mx-auto" Style="max-width:600px;">
+    <MudStack Spacing="2">
+
+        <MultilingualTextField Label="Title"
+                               Languages="Languages"
+                               DefaultLanguage="SelectedLanguage"
+                               @bind-Value="TitleValues"
+                               Variant="Variant" />
+
+        <MultilingualTextField Label="Slug"
+                               Languages="Languages"
+                               DefaultLanguage="SelectedLanguage"
+                               @bind-Value="SlugValues"
+                               Variant="Variant" />
+
+        <MultilingualTextField Label="Subtitle"
+                               Languages="Languages"
+                               DefaultLanguage="SelectedLanguage"
+                               @bind-Value="SubtitleValues"
+                               Variant="Variant" />
+
+        <MultilingualTextField Label="Description"
+                               Languages="Languages"
+                               DefaultLanguage="SelectedLanguage"
+                               @bind-Value="DescriptionValues"
+                               Variant="Variant" />
+
+    </MudStack>
+</MudPaper>

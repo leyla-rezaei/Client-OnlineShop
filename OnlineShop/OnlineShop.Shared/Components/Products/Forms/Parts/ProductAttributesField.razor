@@ -1,0 +1,48 @@
+﻿@using OnlineShop.Shared.Components.Common
+@using OnlineShop.Shared.Modules.Products.Dto
+@using OnlineShop.Shared.Modules.Products.ViewModels
+@using MudBlazor
+
+<MudPaper Class="pa-4 mx-auto" Style="max-width:600px;">
+    <MudStack Spacing="2">
+
+        @foreach (var attr in Attributes)
+        {
+            <MudPaper Class="pa-2 mb-2 mud-elevation-1"
+                      Style="cursor:grab;"
+                      @onmousedown="@(() => StartDrag(attr))"
+                      @onmouseup="@(() => DropItem(attr))">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudTextField Label="@attr.Key"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  @bind-Value="AttrValueMap[GetKey(attr)]"
+                                  Style="flex:1" />
+
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   OnClick="() => RemoveAttribute(attr)" />
+                </MudStack>
+
+                <MudPaper Class="pa-2 mt-2 mud-elevation-0">
+                    @foreach (var field in new[] { "DisplayName", "UnitDisplayName", "Description" })
+                    {
+                        <MultilingualTextField Label="@field"
+                                               Languages="Languages"
+                                               DefaultLanguage="@DefaultLanguage"
+                                               Value="GetField(attr, field)"
+                                               ValueChanged="dict => UpdateField(attr, field, dict)"
+                                               LanguageLabel="Language"
+                                               Variant="Variant.Outlined" />
+                    }
+                </MudPaper>
+            </MudPaper>
+        }
+
+        <MudStack Row="true" Spacing="2">
+            <MudButton Color="Color.Primary" OnClick="AddAttribute">Add Feature</MudButton>
+            <MudButton Color="Color.Success" OnClick="SaveAttributesAsync">Save Features</MudButton>
+        </MudStack>
+
+    </MudStack>
+</MudPaper>
