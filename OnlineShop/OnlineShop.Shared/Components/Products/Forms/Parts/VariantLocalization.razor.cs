@@ -27,11 +27,13 @@ namespace OnlineShop.Shared.Components.Products.Forms.Parts
         {
             ViewModel = new VariantLocalizationViewModel(LanguageCoordinator);
 
+            // Load all languages
             var langsPaged = await SettingsService.GetLanguagesAsync();
             Languages = langsPaged.Items
-                .Select(l => new LanguageOption(l.Id, l.Name))
-                .ToList();
+                                  .Select(l => new LanguageOption(l.Id, l.Name))
+                                  .ToList();
 
+            // Initialize ViewModel for all languages
             await ViewModel.InitializeAsync(Languages);
 
             await LoadLocalizations();
@@ -42,45 +44,41 @@ namespace OnlineShop.Shared.Components.Products.Forms.Parts
             if (VariantId == Guid.Empty) return;
 
             var variant = await VariantService.GetVariantAsync(ProductId, VariantId);
+            if (variant?.Options == null) return;
 
-            if (variant?.Options != null)
+            foreach (var lang in Languages)
             {
                 foreach (var option in variant.Options)
                 {
-                    ViewModel.SetDisplayName(ViewModel.SelectedLanguage, option.OptionName);
+                    ViewModel.SetDisplayName(lang.Code, option.OptionName ?? string.Empty);
                 }
             }
         }
 
         /// <summary>
-        /// هر تغییری در فیلدها → آپدیت/حذف اتوماتیک
+        /// Multilingual Text Field changes → Apply and Save
         /// </summary>
         private async Task OnLocalizationChanged(Dictionary<string, string>? dict)
         {
-            if (dict is null || VariantId == Guid.Empty)
+            if (dict == null || VariantId == Guid.Empty)
                 return;
 
-            // تمام فرهنگ‌ها را بررسی می‌کنیم
             foreach (var (culture, value) in dict)
             {
                 if (string.IsNullOrWhiteSpace(value))
                 {
-                    // حذف
                     ViewModel.RemoveLocalization(culture);
                     await VariantService.RemoveVariantLocalizationAsync(ProductId, VariantId, culture);
                 }
                 else
                 {
-                    // افزودن / آپدیت
                     ViewModel.SetDisplayName(culture, value);
                 }
             }
 
-            // ذخیره تمام موارد
             var items = ViewModel.Localizations.Values.ToList();
             await VariantService.UpsertVariantLocalizationsAsync(ProductId, VariantId, items);
 
-            // اطلاع‌رسانی اگر لازم باشد
             if (OnChanged.HasDelegate)
                 await OnChanged.InvokeAsync();
         }

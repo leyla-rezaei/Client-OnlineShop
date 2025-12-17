@@ -8,8 +8,6 @@ using System.Text.Json;
 
 namespace OnlineShop.Shared.Modules.Products.ViewModels
 {
-
-    // ViewModel برای Attribute که از LocalizableViewModelBase ارث‌بری می‌کند
     public class ProductAttributeViewModel : LocalizableViewModelBase<UpsertProductAttributeLocalizationItem>
     {
         public Guid? Id { get; set; }

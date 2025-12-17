@@ -120,8 +120,7 @@ namespace OnlineShop.Shared.Components.Products.Forms
                 _variants.Insert(index, removed); // rollback
                 Console.Error.WriteLine($"Remove error: {ex.Message}");
                 StateHasChanged();
-            }
-           
+            }     
         }
 
         private void CancelEdit()

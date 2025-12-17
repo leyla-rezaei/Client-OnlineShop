@@ -11,7 +11,7 @@ namespace OnlineShop.Shared.Modules.Products.ViewModels
         public ProductFormViewModel(LanguageSelectionCoordinator coordinator)
             : base(coordinator) { }
 
-        // پیاده‌سازی متد انتزاعی برای ایجاد یک Localization خالی
+        // Implement the abstract method to create an empty Localization
         protected override UpsertProductLocalizationRequestItem CreateEmptyLocalization(string language)
         {
             return new UpsertProductLocalizationRequestItem(
@@ -20,11 +20,11 @@ namespace OnlineShop.Shared.Modules.Products.ViewModels
                 "",                // slug
                 "",                // subtitle
                 "",                // description
-                SeoData.Default    // استفاده از Default رکورد SEO
+                SeoData.Default   // Use Default SEO record
             );
         }
 
-        // دیکشنری‌های لوکالیزیشن برای دسترسی آسان
+        // Localization dictionaries for easy access
         public Dictionary<string, string> TitleDict
         {
             get => ExtractField(l => l.Title ?? "");
@@ -67,10 +67,10 @@ namespace OnlineShop.Shared.Modules.Products.ViewModels
             });
         }
 
-        // دریافت همه مقادیر لوکالیزیشن
+        // Get all localization values
         public IEnumerable<UpsertProductLocalizationRequestItem> GetValues() => Localizations.Values;
 
-        // متدهای کمکی برای ست کردن تک به تک
+        // Helper methods for setting one by one
         public void SetTitle(string lang, string? value) => ApplyFieldImmutable(
             new Dictionary<string, string> { { lang, value ?? "" } },
             (l, v) => l with { Title = v });

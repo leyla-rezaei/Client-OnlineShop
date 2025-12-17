@@ -3,7 +3,6 @@
 @using MudBlazor
 @using OnlineShop.Shared.Modules.Products.Dto.Contracts
 
-
 <MudPaper Class="pa-3">
     <MudStack Spacing="2">
 
@@ -14,9 +13,7 @@
                                DefaultLanguage="DefaultLanguage"
                                LanguageLabel="Language"
                                Variant="Variant" />
-
-
-
+@* 
         <MudDivider Class="my-2" />
 
         <MudList T="VariantLocalizationUpsertItem">
@@ -26,7 +23,7 @@
                     @($"{l.Culture} - {l.DisplayName}")
                 </MudListItem>
             }
-        </MudList>
+        </MudList> *@
 
     </MudStack>
 </MudPaper>

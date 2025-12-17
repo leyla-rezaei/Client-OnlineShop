@@ -6,7 +6,7 @@
         public string Key { get; set; } = "";
         public string? DataType { get; set; } = "string";
         public string? Unit { get; set; }
-        public string? ValueRaw { get; set; }  // رشته JSON
+        public string? ValueRaw { get; set; } // JSON string
         public List<EditableLocalization> Localizations { get; set; } = new();
     }
 

@@ -25,7 +25,6 @@ namespace OnlineShop.Shared.Components.Products.Forms
         private UpdateVariantRequest Model { get; set; } = new();
         private VariantDetailDto _currentVariant = default!;
 
-        // ViewModel برای لوکالیزیشن
         private VariantLocalizationViewModel _localizationViewModel = default!;
         private VariantLocalization? _localizationRef;
 
@@ -55,7 +54,7 @@ namespace OnlineShop.Shared.Components.Products.Forms
                     IsActive = Variant.IsActive
                 };
 
-                // بارگذاری داده‌های واقعی از سرور و ست کردن ViewModel
+                // Load the actual data from the server and set the ViewModel
                 var variantFromServer = await VariantService.GetVariantAsync(ProductId, _currentVariant.Id);
                 if (variantFromServer?.Options != null)
                 {

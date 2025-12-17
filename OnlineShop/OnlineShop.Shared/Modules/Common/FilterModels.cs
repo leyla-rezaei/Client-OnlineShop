@@ -18,14 +18,13 @@
             public string Value { get; set; } = "";
             public string Label { get; set; } = "";
 
-            // سازنده با دو آرگومان
             public FilterOption(string value, string label)
             {
                 Value = value;
                 Label = label;
             }
 
-            // سازنده پیش‌فرض
+            //default constructor
             public FilterOption() { }
         }
 

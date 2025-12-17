@@ -79,11 +79,6 @@ namespace OnlineShop.Shared.Components.Products.Forms
                     }
                 }
             }
-            await ProductViewModel.InitializeAsync(AvailableLanguages);
-
-            // Initialize localization field if ref exists
-            //if (_localizationFieldRef != null)
-            //    await _localizationFieldRef.InitializeAsync();
         }
 
         public async Task SaveAsync()

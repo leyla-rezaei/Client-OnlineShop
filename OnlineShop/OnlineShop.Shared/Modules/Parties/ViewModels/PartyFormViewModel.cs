@@ -47,7 +47,7 @@ namespace OnlineShop.Shared.Modules.Parties.ViewModels
 
         public IEnumerable<UpsertLocalizationCommand> GetValues() => Localizations.Values;
 
-        // متدهای کمکی برای ست کردن تک به تک
+        // Helper methods for setting one by one
         public void SetDisplayName(string lang, string? value) =>
             ApplyFieldImmutable(new Dictionary<string, string> { { lang, value ?? "" } }, (l, v) => l with { DisplayName = v });
 

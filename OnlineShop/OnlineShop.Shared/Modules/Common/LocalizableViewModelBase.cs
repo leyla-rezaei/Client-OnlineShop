@@ -92,8 +92,8 @@ public abstract class LocalizableViewModelBase<TLocalization> : IDisposable
     }
 
     /// <summary>
-    /// این متد اضافه شده تا کلاس فرزند بتواند یک Localization را بروزرسانی کند
-    /// بدون نیاز به دسترسی مستقیم به _localizations
+    /// This method is added so that the child class can update a Localization
+    /// without having to access _localizations directly
     /// </summary>
     protected void SetLocalization(string language, TLocalization localization)
     {
