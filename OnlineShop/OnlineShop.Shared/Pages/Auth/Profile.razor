@@ -1,0 +1,24 @@
+﻿@page "/profile"
+@using System.Security.Claims
+@using OnlineShop.Shared.Layout
+@using OnlineShop.Shared.Services.Auth
+@inherits BaseProtectedPage
+
+<MudMenu Icon="@Icons.Material.Filled.AccountCircle">
+    <MudAvatar Color="Color.Primary">
+        @_initials
+    </MudAvatar>
+
+    <MudText>@_email</MudText>
+    <MudText Typo="Typo.caption">@_roles</MudText>
+
+    <MudDivider />
+
+    <MudMenuItem Href="/profile">Profile</MudMenuItem>
+    <MudMenuItem Href="/change-password">Change Password</MudMenuItem>
+
+    <MudMenuItem OnClick="Logout">
+        Logout
+    </MudMenuItem>
+</MudMenu>
+

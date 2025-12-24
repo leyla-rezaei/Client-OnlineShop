@@ -1,0 +1,18 @@
+﻿@page "/forbidden"
+<MudPaper Class="pa-6 mx-auto mt-12" MaxWidth="400px">
+    <MudText Typo="Typo.h5" Color="Color.Error">
+        Access Denied
+    </MudText>
+
+    <MudText Class="mt-2">
+        You do not have permission to access this page.
+    </MudText>
+
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Class="mt-4"
+               OnClick="@GoHome">
+        Go Home
+    </MudButton>
+</MudPaper>
+

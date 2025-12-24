@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
 using OnlineShop.Shared.Config;
 using OnlineShop.Shared.Services;
+using OnlineShop.Shared.Services.Auth;
 using OnlineShop.Shared.Services.Common;
 using OnlineShop.Shared.Services.Products;
 using OnlineShop.Web.Components;
 using OnlineShop.Web.Services;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,11 +32,37 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 
-// HttpClient for backend API
-builder.Services.AddScoped(sp => new HttpClient
+// Token storage
+builder.Services.AddScoped<ITokenStorage, WebTokenStorage>();
+
+// Auth state
+builder.Services.AddScoped<BaseAuthStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider, WebAuthStateProvider>();
+builder.Services.AddScoped<IAuthStateNotifier, AuthStateNotifier>();
+
+// HttpClient handler
+builder.Services.AddScoped<WebAuthenticatedHttpClientHandler>();
+builder.Services.AddHttpClient("ApiClient", client =>
 {
-    BaseAddress = new Uri(ApiEndpoints.BaseUrl)
+    client.BaseAddress = new Uri(ApiEndpoints.BaseUrl);
+})
+.AddHttpMessageHandler<WebAuthenticatedHttpClientHandler>();
+
+
+// If we need a generic HttpClient (same as ApiClient), we can get it from the factory
+builder.Services.AddScoped(sp =>
+{
+    var factory = sp.GetRequiredService<IHttpClientFactory>();
+    return factory.CreateClient("ApiClient");
 });
+
+//Roles can be expanded.
+builder.Services.AddAuthorizationCore(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole("Admin"));
+});
+
 
 
 // Add custom services
@@ -43,7 +71,7 @@ builder.Services.AddScoped<LanguageSelectionCoordinator>();
 builder.Services.AddScoped<IFilterService, FilterService>();
 builder.Services.AddScoped<LanguageLookupProvider>();
 builder.Services.AddScoped<IFilterLookupProvider, LanguageLookupProvider>();
-
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddScoped<PartyService>();

@@ -1,4 +1,5 @@
-﻿@inherits LayoutComponentBase
+﻿@using OnlineShop.Shared.Services.Auth
+@inherits LayoutComponentBase
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
@@ -19,7 +20,6 @@
         @Body
     </MudMainContent>
 </MudLayout>
-
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

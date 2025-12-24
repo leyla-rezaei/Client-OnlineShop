@@ -27,8 +27,8 @@
             <MudTd>
 
                 <MudSwitch T="bool"
-                           Checked="@context.IsActive"
-                           CheckedChanged="@((bool v) => ToggleActivationAsync(context, v))" />
+                           Value="@context.IsActive"
+                           ValueChanged="@((bool v) => ToggleActivationAsync(context, v))" />
             </MudTd>
             <MudTd>@context.OptionSignature</MudTd>
             <MudTd>

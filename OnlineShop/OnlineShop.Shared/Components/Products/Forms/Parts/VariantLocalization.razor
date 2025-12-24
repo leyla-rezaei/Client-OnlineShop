@@ -13,17 +13,5 @@
                                DefaultLanguage="DefaultLanguage"
                                LanguageLabel="Language"
                                Variant="Variant" />
-@* 
-        <MudDivider Class="my-2" />
-
-        <MudList T="VariantLocalizationUpsertItem">
-            @foreach (var l in ViewModel.Localizations.Values)
-            {
-                <MudListItem T="VariantLocalizationUpsertItem">
-                    @($"{l.Culture} - {l.DisplayName}")
-                </MudListItem>
-            }
-        </MudList> *@
-
     </MudStack>
 </MudPaper>

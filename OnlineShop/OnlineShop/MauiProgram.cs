@@ -4,6 +4,7 @@ using MudBlazor.Services;
 using OnlineShop.Services;
 using OnlineShop.Shared.Config;
 using OnlineShop.Shared.Services;
+using OnlineShop.Shared.Services.Auth;
 using OnlineShop.Shared.Services.Common;
 using OnlineShop.Shared.Services.Products;
 
@@ -49,22 +50,25 @@ namespace OnlineShop
             builder.Services.AddScoped<LanguageLookupProvider>();
             builder.Services.AddScoped<IFilterLookupProvider, LanguageLookupProvider>();
 
+            builder.Services.AddSingleton<ITokenStorage, MauiTokenStorage>();
+            builder.Services.AddSingleton<BaseAuthStateProvider>();
+            builder.Services.AddSingleton<IAuthService, AuthService>();
+
+            builder.Services.AddHttpClient("ApiClient", client =>
+            {
+                client.BaseAddress = new Uri(ApiEndpoints.BaseUrl);
+            });
+
             builder.Services.AddScoped<PartyService>();
             builder.Services.AddScoped<SettingsService>();
             builder.Services.AddScoped<ProductsService>();
             builder.Services.AddScoped<ProductVariantsService>();
             builder.Services.AddScoped<ProductMediaCategoriesService>();
 
-
-
 #if DEBUG
             builder.Services.AddBlazorWebViewDeveloperTools();
             builder.Logging.AddDebug();
 #endif
-            builder.Services.AddScoped(sp => new HttpClient
-            {
-                BaseAddress = new Uri(ApiEndpoints.BaseUrl)
-            });
 
             return builder.Build();
         }

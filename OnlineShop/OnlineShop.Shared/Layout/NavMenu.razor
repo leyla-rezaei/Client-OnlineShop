@@ -1,5 +1,8 @@
-﻿<MudNavMenu>
-    <MudNavLink Href="/" Icon="@Icons.Material.Filled.Home" Match="NavLinkMatch.All">
+﻿@using OnlineShop.Shared.Services.Auth
+
+<MudNavMenu>
+
+    <MudNavLink Href="/" Icon="@Icons.Material.Filled.Home">
         Home
     </MudNavLink>
 
@@ -11,5 +14,20 @@
         Products
     </MudNavLink>
 
+    @if (_isAdmin)
+    {
+        <MudNavLink Href="/admin" Icon="@Icons.Material.Filled.AdminPanelSettings">
+            Admin Panel
+        </MudNavLink>
+    }
 
+    <MudSpacer />
+    @if (_isAuthenticated)
+    {
+        <UserMenu />
+    }
+    else
+    {
+        <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login">Login</MudNavLink>
+    }
 </MudNavMenu>

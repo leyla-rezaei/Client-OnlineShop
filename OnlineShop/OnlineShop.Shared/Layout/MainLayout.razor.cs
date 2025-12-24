@@ -4,6 +4,7 @@ namespace OnlineShop.Shared.Layout
 {
     public partial class MainLayout
     {
+
         private bool _drawerOpen = true;
         private bool _isDarkMode = true;
         private MudTheme? _theme = null;

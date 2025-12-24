@@ -20,9 +20,8 @@
                     <!-- Primary Switch -->
                     <MudSwitch T="bool"
                                Label="Primary"
-                               Checked="@MediaPrimaryValues[media.Id]"
-                               ValueChanged="v => TogglePrimary(media.Id, v)"
-                               Immediate="true" />
+                               Value="@MediaPrimaryValues[media.Id]"
+                               ValueChanged="v => TogglePrimary(media.Id, v)"/>
 
                     <!-- Delete Button -->
                     <MudButton Color="Color.Error" OnClick="() => RemoveMedia(media.Id)" Style="width:100px;">
