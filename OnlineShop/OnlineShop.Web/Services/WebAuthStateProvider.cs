@@ -14,7 +14,7 @@ namespace OnlineShop.Web.Services
 
         public override async Task<AuthenticationState> GetAuthenticationStateAsync()
         {
-            var user = await _baseAuth.GetUserAsync();
+            var user = await _baseAuth.GetUserAsync(allowJsInterop: false);
             return new AuthenticationState(user);
         }
         public void Notify()

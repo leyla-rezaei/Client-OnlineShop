@@ -4,7 +4,7 @@ using System.Security.Claims;
 
 namespace OnlineShop.Shared.Layout
 {
-    public partial class UserMenu
+    public partial class UserMenu : IDisposable
     {
         [Inject] private BaseAuthStateProvider BaseAuth { get; set; } = default!;
         [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -28,7 +28,7 @@ namespace OnlineShop.Shared.Layout
 
         private async Task LoadUser()
         {
-            var user = await BaseAuth.GetUserAsync();
+            var user = await BaseAuth.GetUserAsync(allowJsInterop: true);
             _isAuthenticated = user.Identity?.IsAuthenticated == true;
 
             if (!_isAuthenticated)

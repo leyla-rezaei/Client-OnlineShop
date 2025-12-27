@@ -16,12 +16,19 @@
 
     @if (_isAdmin)
     {
-        <MudNavLink Href="/admin" Icon="@Icons.Material.Filled.AdminPanelSettings">
+        <MudNavLink Href="/admin/register" Icon="@Icons.Material.Filled.AdminPanelSettings">
             Admin Panel
         </MudNavLink>
     }
 
     <MudSpacer />
+    @if (_isSupplier)
+    {
+        <MudNavLink Href="/supplier/dashboard"
+                    Icon="@Icons.Material.Filled.Dashboard">
+            Store Owner Dashboard
+        </MudNavLink>
+    }
     @if (_isAuthenticated)
     {
         <UserMenu />

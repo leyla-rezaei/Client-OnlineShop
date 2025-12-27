@@ -22,7 +22,7 @@ namespace OnlineShop.Shared.Pages.Auth
 
         protected override async Task OnInitializedAsync()
         {
-            var user = await BaseAuth.GetUserAsync();
+            var user = await BaseAuth.GetUserAsync(allowJsInterop: false);
             if (user.Identity?.IsAuthenticated == true)
             {
                 Navigation.NavigateTo("/", true);

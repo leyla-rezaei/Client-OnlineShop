@@ -22,7 +22,7 @@ namespace OnlineShop.Shared.Pages.Auth
 
             _checked = true;
 
-            var user = await BaseAuth.GetUserAsync();
+            var user = await BaseAuth.GetUserAsync(allowJsInterop: true);
 
             if (!user.Identity?.IsAuthenticated ?? true)
             {

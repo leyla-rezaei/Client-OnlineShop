@@ -38,7 +38,7 @@ builder.Services.AddScoped<ITokenStorage, WebTokenStorage>();
 // Auth state
 builder.Services.AddScoped<BaseAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider, WebAuthStateProvider>();
-builder.Services.AddScoped<IAuthStateNotifier, AuthStateNotifier>();
+builder.Services.AddSingleton<AuthStateNotifier>();
 
 // HttpClient handler
 builder.Services.AddScoped<WebAuthenticatedHttpClientHandler>();

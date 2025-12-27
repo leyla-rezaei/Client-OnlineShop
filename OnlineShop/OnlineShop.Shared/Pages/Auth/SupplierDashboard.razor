@@ -1,0 +1,51 @@
+﻿@page "/supplier/dashboard"
+@inherits BaseProtectedPage
+
+@using System.Security.Claims
+@using MudBlazor
+
+<MudContainer MaxWidth="MaxWidth.False" Class="mt-6">
+
+    <MudText Typo="Typo.h4" GutterBottom>
+        Store Owner Dashboard
+    </MudText>
+
+    <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-6">
+        Welcome, @_email
+    </MudText>
+
+    <MudGrid>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2">Products</MudText>
+                <MudText Typo="Typo.h4">@_productsCount</MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2">Orders</MudText>
+                <MudText Typo="Typo.h4">@_ordersCount</MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2">Revenue</MudText>
+                <MudText Typo="Typo.h4">$@_revenue</MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2">Status</MudText>
+                <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">
+                    Active
+                </MudChip>
+            </MudPaper>
+        </MudItem>
+
+    </MudGrid>
+
+</MudContainer>

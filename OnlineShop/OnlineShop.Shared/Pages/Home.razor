@@ -1,12 +1,20 @@
 ﻿@page "/"
 @using OnlineShop.Shared.Services
-@inject IFormFactor FormFactor
+@using OnlineShop.Shared.Services.Auth
+@using MudBlazor
 
 <PageTitle>Home</PageTitle>
 
-@code {
-    private string factor => FormFactor.GetFormFactor();
-    private string platform => FormFactor.GetPlatform();
-}
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-6">
+    <MudPaper Elevation="4" Class="p-6">
+        <!-- تیتر صفحه -->
+        <MudText Typo="Typo.h4" Class="mb-4" Align="Align.Center">
+            Welcome to OnlineShop
+        </MudText>
 
+        <MudText Typo="Typo.body1" Align="Align.Center" Class="mb-6">
+            Discover our latest products and enjoy a seamless shopping experience.
+        </MudText>
 
+    </MudPaper>
+</MudContainer>

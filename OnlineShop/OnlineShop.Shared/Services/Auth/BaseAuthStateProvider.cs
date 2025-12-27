@@ -13,13 +13,17 @@ namespace OnlineShop.Shared.Services.Auth
         {
             _tokenStorage = tokenStorage;
         }
-
-        public async Task<ClaimsPrincipal> GetUserAsync()
+        /// <summary>
+        /// allowJsInterop: set to false when prerendering
+        /// </summary>
+        public async Task<ClaimsPrincipal> GetUserAsync(bool allowJsInterop = true)
         {
+            if (!allowJsInterop)
+                return _anonymous;
+
             var token = await _tokenStorage.GetTokenAsync();
             if (string.IsNullOrWhiteSpace(token))
                 return _anonymous;
-
 
             var claims = ParseClaimsFromJwt(token);
 
@@ -61,7 +65,5 @@ namespace OnlineShop.Shared.Services.Auth
             var exp = DateTimeOffset.FromUnixTimeSeconds(long.Parse(expClaim.Value));
             return exp < DateTimeOffset.UtcNow;
         }
-
     }
 }
-

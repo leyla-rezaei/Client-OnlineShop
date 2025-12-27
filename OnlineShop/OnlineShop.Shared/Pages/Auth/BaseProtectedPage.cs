@@ -16,7 +16,7 @@ namespace OnlineShop.Shared.Pages.Auth
         private bool _checked;
         protected override async Task OnInitializedAsync()
         {
-            User = await BaseAuth.GetUserAsync();
+            User = await BaseAuth.GetUserAsync(allowJsInterop: true);
 
             if (!User.Identity?.IsAuthenticated ?? true)
             {
